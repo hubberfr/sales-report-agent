@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>电商销售报表智能体 · 任务日历与甘特图</title>
+<style>
+*{box-sizing:border-box}
+:root{--bg:#f3f6f9;--ink:#172c42;--muted:#5b7186;--line:#dde5ec;--pale:#eef3f7;--teal:#08786a;--light:#e6f6f2;--shadow:0 3px 9px #15334d05;--sel:#64d5ff;--dark:#172e43;--base:#344e64}
+body{margin:0;background:var(--bg);font:14px/1.55 "Segoe UI","Microsoft YaHei UI","PingFang SC","Noto Sans CJK SC",sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
+h1,h2,h3,h4,p,ol{margin:0}h1,h2,h3{line-height:1.35}h1{font-size:21px;letter-spacing:.2px}h2{font-size:18px}h3{font-size:16px}a{color:inherit;text-decoration:none}button,input,select{font:inherit;color:inherit}button{padding:0;background:none;cursor:pointer;border:none;line-height:1.45}button:disabled{cursor:default}button,a,input,select{-webkit-tap-highlight-color:transparent}button,a{transition:background-color .14s,color .14s,box-shadow .14s,border-color .14s}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #3f9de1;outline-offset:2px}
+button:disabled{opacity:.45}svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;flex:none}
+[hidden]{display:none!important}.muted{color:var(--muted);font-size:13px}.row,.between,.line,.btn,.pill,.action{display:flex;align-items:center;gap:9px}.row,.between{flex-wrap:wrap}.between{justify-content:space-between}.line,.btn,.pill,.action{display:inline-flex}
+.wrap{width:min(1456px,100%);padding:0 clamp(18px,3.1vw,54px);margin:auto}.mast{background:#fff;border-bottom:1px solid var(--line)}.mast .wrap{min-height:81px;padding-block:13px}.brand{gap:13px}.mark{width:44px;height:44px;border-radius:13px;display:grid;place-content:center;background:var(--teal);color:#fff}.mark svg{width:29px;height:29px}.subtitle{font-size:12px;display:flex;align-items:center;gap:9px;color:var(--muted);margin-top:3px}.subtitle .sep{height:11px;width:1px;background:#c0cdd9}.headActions{gap:10px}.btn{border:1px solid #d2dee7;padding:8px 14px;gap:7px;border-radius:9px;background:#fff;color:#38556b;font-size:13px;justify-content:center;font-weight:600}.btn:hover{background:#f1f6fa;border-color:#91adbf}.btn.primary{background:var(--teal);color:white;border-color:var(--teal)}.btn.primary:hover{background:#046255}.teamProgress{width:195px;margin-right:14px}.teamProgress small{font-size:12px;color:#405d73}.teamProgress b{font-size:14px}.meter{background:#e6edf2;border-radius:99px;height:6px;overflow:hidden}.teamProgress .meter{margin-top:6px}.meter i{display:block;height:100%;border-radius:99px;background:var(--teal)}
+main{padding-bottom:28px!important}.roleLine{padding:17px 0 14px}.roles{display:flex;align-items:center;gap:7px;min-width:0;flex-wrap:wrap}.role{background:white;border:1px solid var(--line);border-radius:9px;display:flex;justify-content:center;align-items:center;padding:8px 14px;gap:8px;white-space:nowrap;color:#425970;font-size:14px;font-weight:600}.role b{font-size:12px;font-weight:600;color:#6b8193}.role[aria-pressed=true]{background:var(--base);border-color:var(--base);color:white}.role[aria-pressed=true] b{color:#ffffffcb}.role[aria-pressed=true] .dot{background:#fff}.role:hover{box-shadow:0 0 0 2px var(--soft,#dbe6ef)}.dot{display:inline-block;width:8px;height:8px;background:var(--base);border-radius:50%;flex:none}.roleName{display:inline-block;overflow:hidden;text-overflow:ellipsis;max-width:150px}.action{font-size:13px;color:var(--teal);font-weight:600;gap:5px}.action:hover{color:#085346}.action svg{width:16px}
+.milestones{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-bottom:16px}.phase{position:relative;display:flex;flex-direction:column;gap:6px;align-items:stretch;border:1px solid var(--line);box-shadow:var(--shadow);background:#fff;border-radius:12px;text-align:left;padding:11px 14px 12px;min-width:0}.phase .between{gap:4px;flex-wrap:nowrap}.phase .chip{font:bold 12px/1.45 Consolas,monospace;padding:1px 6px;border-radius:5px;color:#49677d;background:#eaf0f5}.phase time{font-size:12px;color:#576e83}.phase strong{font-size:14px;line-height:1.5}.phase:hover{border-color:#87b8b1}.phase[aria-pressed=true]{background:#f0fcf9;border-color:#138878;box-shadow:inset 0 2px var(--teal)}.phase[aria-pressed=true] .chip{color:white;background:var(--teal)}.phase[aria-pressed=true] strong{color:#015f54}.phase small{flex:none;font-size:11px;color:var(--muted)}.phase .meter{height:4px;flex:1;margin-right:6px}.phase.done .meter i{background:#16937f}
+.overview{display:grid;grid-template-columns:clamp(352px,29vw,407px) minmax(0,1fr);gap:16px;align-items:start}.panel{border:1px solid var(--line);border-radius:16px;background:white;box-shadow:var(--shadow);min-width:0}.calendar{color:#f5f9ff;padding:18px 19px 14px;border-radius:16px;background:var(--dark);box-shadow:0 4px 8px #2034470a}.calendar h2{font-size:19px;font-weight:600}.calTools{gap:5px}.ico{border-radius:8px;display:inline-grid;place-items:center;width:29px;height:29px;color:#596f80}.ico:hover{background:#e7eef4}.calendar .ico{color:#c7d7e5}.calendar .ico:hover,.calToday:hover{background:#ffffff19}.calToday{padding:4px 11px;border:1px solid #577083;border-radius:8px;color:#e8f5fb;font-size:12px}.weekday,.calgrid{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}.weekday{padding:14px 0 8px;color:#adbfce;font-size:12px}.weekday span:nth-last-child(-n+2){color:#83ceeb}.calgrid{row-gap:2px}.date{height:49px;position:relative;display:flex;align-items:center;flex-direction:column;justify-content:center;gap:2px;margin-inline:1px;padding:1px 0 0;border-radius:11px;color:#bacee0}.date:hover{background:#ffffff12}.date.out{color:#7d97ae}.date strong{font-size:16px;line-height:1.1;font-weight:500}.date small{font-size:11px;line-height:1.2;opacity:.78}.date.inplan{color:white}.date.inplan strong{font-weight:650}.date.today{box-shadow:inset 0 0 0 1px #69d0fb;color:#88e2ff}.date[aria-pressed=true]{background:var(--sel);color:#0c2e46;box-shadow:none}.date[aria-pressed=true] strong{font-weight:750}.dateMarks{height:5px;display:flex;align-items:center;justify-content:center;gap:3px;margin-top:1px}.dateMarks i{width:4px;height:4px;border-radius:50%;background:var(--bright)}.date[aria-pressed=true] .dateMarks i{background:#12445c}.diamond{display:inline-block;width:7px;height:7px;transform:rotate(45deg);background:#ffbd61;border-radius:1px}.date>.diamond{position:absolute;top:5px;right:5px;width:6px;height:6px}.date[aria-pressed=true]>.diamond{background:#965516}.calLegend{border-top:1px solid #ffffff1e;margin-top:11px;padding-top:12px;display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11px;color:#becfdd}.calLegend .line{gap:5px}.calLegend .dot{background:var(--bright);width:6px;height:6px}
+
+.tasks{min-height:440px;padding:17px 19px;display:flex;flex-direction:column}.topline{align-items:center;gap:9px;margin-bottom:13px}.titleDate{gap:6px}.titleDate .ico{width:24px;height:26px}.titleDate .ico:hover{background:#e8f1f4}.dateTag{font-size:12px;font-weight:500;color:var(--teal);background:var(--light);padding:2px 7px;border-radius:5px}.datesub{font-size:13px;color:var(--muted);font-weight:400}.switch{display:inline-flex;align-items:center;background:#edf2f6;gap:3px;padding:3px;border-radius:9px}.switch button{padding:5px 13px;color:#52697e;border-radius:7px;font-weight:500;font-size:13px;white-space:nowrap}.switch button[aria-pressed=true]{background:white;box-shadow:0 1px 4px #112c421a;color:#12695e;font-weight:650}.switch button:hover{color:var(--teal)}
+.taskBody{flex:1;display:flex;flex-direction:column}.summaryBar{color:#526d80;font-size:13px;background:#f3f7fa;padding:8px 12px;border-radius:8px;margin-bottom:12px}.summaryBar b{color:#233f56;margin-right:9px}.phaseTitle{white-space:nowrap}.phase .meter i{transition:width .18s}.phase .meter{max-width:100%}.summaryBar .action{font-size:12px}.dayCards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;flex:1;align-content:stretch}.card{position:relative;border-radius:12px;border:1px solid var(--line);padding:13px 15px;display:flex;flex-direction:column;align-items:stretch;gap:7px;text-align:left;min-width:0}.card:hover,.taskLine:hover{border-color:var(--base);background:var(--mist);box-shadow:0 1px 6px #102e4610}.card .row{gap:6px}.dayCards .card{width:100%}.id{font-size:12px;color:#546d81;font-family:Consolas,monospace}.pill{border-radius:6px;padding:2px 7px;font-weight:650;font-size:12px;gap:5px;white-space:nowrap;max-width:100%}.badge{background:var(--soft);color:var(--base);max-width:100%}.badge .dot{width:6px;height:6px}.badge span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.urg0{background:#ffeded;color:#ad3046}.urg1{background:#fff3e2;color:#995118}.urg2{background:#eef3f8;color:#536b80}.s0{color:#5a7083;background:#edf2f6}.s1{color:#126db3;background:#e7f4ff}.s2{color:#057364;background:#e3f6ee}.s3{color:#ac3543;background:#ffe7eb}.txt{font-size:13px;line-height:1.6;color:#50687a}.card h3{font-size:15px;line-height:1.5;font-weight:650}.card .txt{margin-bottom:auto}.cardFoot{padding-top:7px;border-top:1px solid #edf1f4;color:var(--muted);font-size:12px}.cardFoot svg{height:14px;width:14px}.cardFoot .line{gap:5px}.roleList{display:grid;gap:7px}.taskLine{display:grid;grid-template-columns:27px minmax(76px,auto) minmax(0,1fr) auto auto 17px;gap:12px;align-items:center;width:100%;padding:10px 12px;border-radius:9px;border:1px solid var(--line);text-align:left}.taskLine b{font-weight:600}.taskLine .dateRange{font-size:12px;color:var(--muted)}.taskLine .badge{max-width:148px;justify-self:start}.taskLine svg{color:#7d95a9}.listCaption{font-size:13px;color:#324f63;margin:12px 0 2px}.listCaption:first-child{margin-top:0}.allList{max-height:533px;padding-right:5px;overflow:auto;scrollbar-width:thin}.empty{display:grid;place-items:center;flex:1;align-content:center;gap:12px;padding:26px 12px;text-align:center;color:var(--muted)}.empty>svg{width:36px;height:36px;color:#6e99b2}.empty h3{color:var(--ink)}
+.focusCard{padding:5px 4px;display:grid;gap:12px;align-content:start}.focusHead{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:9px}.focusHead h3{font-size:18px}.focusCols{display:grid;grid-template-columns:1.06fr 1fr;gap:20px}.focusCols>div+div{border-left:1px solid var(--line);padding-left:20px}.focusCard h4,.modal h4{font-size:13px;margin:10px 0 4px;color:#2e5269}.focusCols h4:first-child{margin-top:0}.steps{padding-left:20px;color:#364f62;line-height:1.65}.steps li+li{margin-top:4px}.steps li::marker{color:var(--teal);font-weight:650}.meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.gantt{margin-top:16px;overflow:hidden;scroll-margin-top:14px}.gHeader{padding:16px 20px}.gHeader .muted{font-size:12px}.gHeader .row{gap:14px}.timeline{overflow:auto;max-height:660px;scrollbar-color:#bfcedb #f3f7f9;scrollbar-width:thin;--label:158px;--unit:30px}.timeline.long{--label:335px}.trackTable{min-width:calc(var(--label) + 25 * var(--unit));font-size:12px;position:relative}.gRow{display:grid;grid-template-columns:var(--label) repeat(25,minmax(0,1fr));position:relative;border-bottom:1px solid #e8edf2;align-items:stretch}.gRow:last-child{border-bottom:none}.gRow>div,.gRow>button{min-width:0}.gLabel{display:flex;align-items:center;gap:7px;padding:0 12px;position:sticky;left:0;z-index:4;background:white;border-right:1px solid var(--line);text-align:left;font-weight:600}.gLabel small{font-size:11px;color:var(--muted);font-weight:400;margin-left:auto;white-space:nowrap}.gLabel .gText{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}.gLabel .dot{width:7px;height:7px}.gLabel:hover{background:#f4f8fb}.gHead{position:sticky;top:0;z-index:7;box-shadow:0 1px #dfe7ef}.gHead .gLabel,.gMonth,.gDay{background:#f6f9fb}.gMonth{border-right:1px solid var(--line);text-align:center;font-weight:600;font-size:12px;padding:3px 0;color:#476176}.gHead .gRow:first-child{border-top:1px solid #e8edf2}.gDay{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;position:relative;height:40px;border-right:1px solid #e6ecf1}.gDay small{font-size:10px;color:#62798c}.gDay b{font-size:13px;line-height:1.2}.gDay .diamond{position:absolute;width:5px;height:5px;top:5px;right:4px;background:#da8420}.gDay.weekend,.gCell.weekend{background:#edf2f6}.gDay.isToday{box-shadow:inset 0 -3px var(--teal)}.gDay.picked,.gDay:hover{background:#154e61;color:white}.gDay.picked small,.gDay:hover small{color:#c9e3ee}.gCell{background:white;border-right:1px solid #e9eff3;height:45px;grid-row:1;position:relative}.long .gCell{height:36px}.gLabel small{flex:none}.gCell.picked{background:#d7f1f6;box-shadow:inset 1px 0 #97d3df,inset -1px 0 #97d3df}.gCell:hover{background:#d6eaf3}.bar{grid-row:1;z-index:2;margin:8px 2px;border-radius:6px;font-size:12px;display:flex;align-items:center;justify-content:center;gap:5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0;position:relative;color:var(--base);background:var(--soft);border:1px solid var(--tint);font-weight:600}.bar .barName{overflow:hidden;text-overflow:ellipsis}.bar b{font:600 12px Consolas,monospace}.bar svg{height:12px;width:12px}.long .bar{margin-block:5px}.bar.s1{background:var(--middle)}.bar.s2{background:var(--base);color:white}.bar.s3{background:#ffdfdf;color:#9d2539;border-color:#c6525b}.bar.selected{box-shadow:inset 0 0 0 1px var(--base)}.bar.selected.s3{box-shadow:inset 0 0 0 1px #ac3543}.bar:hover{box-shadow:inset 0 0 0 2px var(--base);filter:brightness(.98)}.bar:focus-visible{outline-offset:0}.gLegend{border-top:1px solid var(--line);padding:11px 18px;font-size:12px;color:#546a7e}.gLegend .row{gap:14px}.gLegend .line{gap:6px}.key{width:16px;height:11px;display:inline-block;background:#e5eef6;border:1px solid #bdcddd;border-radius:3px}.key.gProgress{background:#aac9dc;border-color:#8cb0c8}.key.gDone{background:#375f78;color:white;font:11px/10px system-ui;text-align:center}.key.gBlocked{background:#ffdfdf;border-color:#c6525b}.gLegend .diamond{background:#da8420}.key.gPick{border-radius:0;background:#d7f1f6;border-color:#97d3df}.foot{font-size:12px;color:#62778a;padding:15px 1px 0}.foot p{flex:1;min-width:min(280px,100%)}
+
+.modal{border:0;border-radius:18px;padding:0;max-height:min(91vh,900px);max-height:min(91dvh,900px);width:min(610px,94vw);max-width:94vw;color:inherit;box-shadow:0 18px 65px #13263742}.modal::backdrop{background:#10263882;backdrop-filter:blur(3px)}.modal>header,.modal>footer{background:white;position:sticky;z-index:3;padding:14px 23px}.modal>header{top:0;border-bottom:1px solid var(--line)}.modal>footer{bottom:0;border-top:1px solid var(--line)}.modalBody{padding:19px 24px 22px}.modal h3{font-size:20px;margin:11px 0 6px}.modal h4{font-size:14px;color:#08786a;margin:17px 0 5px}.modal p,.modal ol{color:#344f63;overflow-wrap:anywhere}.modal .meta{font-size:13px;color:var(--muted)}.modal .cardout{background:#edf7f5;border-radius:10px;padding:12px 14px;margin-top:16px}.cardout h4{margin:0 0 4px}.depLink{display:block;padding:7px 10px;border-radius:7px;border:1px solid var(--line);color:#204e68;width:100%;text-align:left;margin:6px 0;font-size:13px}.depLink:hover{background:var(--pale)}.modal input,.modal select{border:1px solid #cedbe4;border-radius:8px;background:white;padding:7px 10px;min-width:0}.modal select{max-width:100%;cursor:pointer}.formrow{display:grid;grid-template-columns:95px 1fr;align-items:center;margin-top:14px;gap:8px}.modal .helper{font-size:13px;color:var(--muted);margin-top:12px}.members{width:min(465px,94vw)}.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#16374c;color:white;box-shadow:0 4px 18px #14283436;padding:10px 16px;z-index:50;max-width:95vw;width:max-content;font-size:13px;border-radius:10px}
+@media(min-width:1180px){.calendar{min-height:440px}.tasks .dayCards .card:only-child{grid-column:1/-1}}
+@media(max-width:1179px){.wrap{padding-inline:20px}.overview{grid-template-columns:338px minmax(0,1fr)}.calendar{padding-inline:14px}.card{padding:12px}.tasks{padding:15px}.phase{padding:10px}.phase strong{font-size:13px}.role{padding:8px 11px}.teamProgress{width:148px}.switch button{padding:5px 11px}.taskLine{gap:7px;grid-template-columns:22px minmax(58px,auto) minmax(0,1fr) auto 17px}.taskLine .dateRange{display:none}.milestones{gap:7px}.roleName{max-width:105px}.focusCols{grid-template-columns:1fr;gap:10px}.focusCols>div+div{border:none;padding:0}.tasks .card .txt{font-size:12px}}
+@media(max-width:980px){.overview{grid-template-columns:minmax(300px,36%) minmax(0,1fr);gap:12px}.dayCards{grid-template-columns:1fr;gap:7px}.card{gap:4px}.cardFoot{padding-top:3px}.card .txt{display:none}.taskLine{grid-template-columns:22px auto minmax(0,1fr) auto}.taskLine>svg{display:none}.phase strong{font-size:12px}.teamProgress{display:none}.roleLine{padding-block:12px}.roles{gap:5px}.role{font-size:13px;padding:7px 10px}.phase .between{gap:3px}.phase time{font-size:11px}.phase{padding:9px 7px}.roleName{max-width:80px}.gHeader{padding:13px 15px}.timeline{--label:136px;--unit:32px}.timeline.long{--label:260px}.roleLine>a{display:none}.card .row{gap:4px}.card h3{font-size:14px}.calendar{position:sticky;top:10px}.brand h1{font-size:19px}.gHint{display:none}}
+@media(max-width:760px){.wrap{padding-inline:13px}.mast .wrap{min-height:66px;flex-wrap:nowrap;gap:4px;padding:13px}.brand{gap:8px;flex-wrap:nowrap}.mark{width:35px;height:35px;border-radius:9px}.mark svg{width:23px;height:23px}.brand h1{font-size:17px}.subtitle{font-size:11px;letter-spacing:0}.subtitle .subst,.subtitle .sep{display:none}.headActions{flex-wrap:nowrap;gap:7px}.headActions .btn{padding:8px}.headActions .btn .btLabel{display:none}.roleLine{position:sticky;top:0;z-index:9;background:var(--bg);margin:0 -1px;padding:10px 1px}.roles{width:100%;display:grid;grid-template-columns:repeat(5,minmax(0,auto));justify-content:stretch;gap:4px}.role{font-size:13px;padding:8px 3px;gap:5px}.role svg,.role b{display:none}.role .dot{width:6px;height:6px}.roleName{max-width:22vw}.role .realName{display:none}.milestones{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:11px}.phase{padding:8px 10px;gap:4px}.phase strong{font-size:13px}.phase .between:last-child{gap:6px}.phase .meter{height:3px;margin:0}.phase .between:last-child small{font-size:10px;line-height:1}.phase .chip{font-size:11px}.overview{grid-template-columns:1fr;gap:12px}.calendar{position:relative;top:0;padding:13px 15px 11px;min-height:0}.calendar h2{font-size:17px}.weekday{padding:7px 0 4px}.date{height:44px;gap:1px}.date strong{font-size:15px}.date small{font-size:10px}.calLegend{margin-top:7px;padding-top:9px}.gantt{scroll-margin-top:65px}.tasks{min-height:auto;padding:14px;scroll-margin-top:63px}.switch button{font-size:12px;padding:5px 10px}.card{gap:6px}.dayCards{gap:10px}.card .txt{display:block}.topline{margin-bottom:10px}.summaryBar{margin-bottom:10px}.focusHead h3{font-size:16px}.gHeader>.row{gap:7px}.gHeader h2{font-size:17px}.gLegend{padding:10px 12px}.gLegend .row{gap:10px}.timeline{--label:110px;--unit:32px}.timeline.long{--label:151px}.gLabel{padding-inline:7px;gap:5px}.gLabel small{display:none}.long .gText{font-size:11px;white-space:normal;line-height:1.25;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}.long .gCell{height:53px}.long .bar{margin-block:13px}.modalBody{padding:15px 18px 20px}.modal>header,.modal>footer{padding:10px 15px}.modal h3{font-size:18px}.summaryBar{font-size:12px}.taskLine{grid-template-columns:auto 1fr auto;gap:4px 8px;padding:10px}.taskLine b{grid-row:2;grid-column:1/-1}.taskLine .dateRange{display:inline;font-size:11px;justify-self:end}.taskLine .pill:last-of-type{grid-column:3;grid-row:1}.taskLine .badge{max-width:115px}.taskLine .dateRange{display:none}.allList{max-height:none}.foot{padding-top:12px}}
+@media(max-width:430px){.wrap{padding-inline:10px}.role{padding:7px 2px;font-size:12px;gap:4px}.phase strong{font-size:12px}.phase{padding:7px}.calendar{padding-inline:12px}.titleDate h2{font-size:16px}.titleDate{gap:4px}.datesub{display:none}.switch button{padding:5px 8px}.dateTag{font-size:11px;padding:2px 5px}.tasks{padding:12px}.gHeader .action{display:none}.topline{gap:6px}.roleName{max-width:20vw}.formrow{grid-template-columns:80px 1fr}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style></head>
+<body>
+<header class="mast" id="top">
+ <div class="wrap between">
+ <div class="brand row"><div class="mark" aria-hidden="true"><svg viewBox="0 0 30 30"><path d="M5 5v20h21" stroke-width="2.3"/><path d="M11 10h9M15 15h10M10 20h5" stroke-width="3.5"/></svg></div>
+ <div><h1>电商销售报表智能体</h1><div class="subtitle"><span class="subst">四人项目排期</span><span class="sep"></span><span>2026.12.15 — 2027.01.08</span></div></div></div>
+ <div class="headActions row"><div class="teamProgress" id="teamProgress"></div>
+ <button class="btn" id="memberOpen" title="设置四位成员的姓名" aria-label="设置成员"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M2 20v-1a7 6 0 0114 0v1M16 5a3 3 0 010 6m2 3a6 6 0 014 6"/></svg><span class="btLabel">设置成员</span></button>
+ <button class="btn primary" id="saveOpen" title="保存可分发的 HTML 副本" aria-label="保存分享版"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 002 2h12a2 2 0 002-2v-4"/></svg><span class="btLabel">保存分享版</span></button>
+ </div></div>
+</header>
+<main class="wrap">
+ <div class="between roleLine"><nav id="roleBar" class="roles" aria-label="按角色查看任务"></nav><a class="action" href="#gantt">查看甘特图 <svg viewBox="0 0 24 24"><path d="M12 4v16m-6-6 6 6 6-6"/></svg></a></div>
+ <nav class="milestones" id="stages" aria-label="选择里程碑"></nav>
+ <div class="overview">
+ <section class="calendar" id="calendar" aria-label="项目月历">
+  <div class="between"><h2 id="monthTitle" aria-live="polite"></h2><div class="line calTools">
+  <button class="calToday" id="today">今天</button>
+  <button class="ico" id="backMonth" aria-label="上个月" title="上个月"><svg viewBox="0 0 24 24"><path d="M17 15l-5-5-5 5"/></svg></button>
+  <button class="ico" id="nextMonth" aria-label="下个月" title="下个月"><svg viewBox="0 0 24 24"><path d="M7 9l5 5 5-5"/></svg></button>
+  </div></div>
+  <div class="weekday" aria-hidden="true"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
+  <div class="calgrid" id="days"></div><div id="calLegend" class="calLegend"></div>
+ </section>
+ <section class="panel tasks" id="taskPanel" aria-label="任务安排">
+ <div class="topline between"><div id="rangeTitle" class="row titleDate"></div>
+ <div class="switch" id="detailMode" role="group" aria-label="任务范围"><button data-mode="day">当日</button><button data-mode="stage">阶段</button><button data-mode="all">全程</button></div>
+ </div>
+ <div id="taskBody" class="taskBody"></div>
+ </section>
+ </div>
+ <section class="panel gantt" id="gantt">
+ <div class="between gHeader"><div class="row"><h2>工作进度甘特图</h2><span class="muted gHint">点日期查看当天安排，点任务条查看详情</span></div>
+ <div class="switch" id="gMode" role="group" aria-label="甘特图视图"><button data-view="compact">按角色</button><button data-view="long">逐项展开</button></div></div>
+ <div class="timeline" id="timeline" role="region" tabindex="0" aria-label="甘特图，较窄屏幕可左右滚动"></div>
+ <div class="gLegend between"><div class="row"><span class="line"><i class="key"></i>待开始</span><span class="line"><i class="key gProgress"></i>进行中</span><span class="line"><i class="key gDone">✓</i>已完成</span><span class="line"><i class="key gBlocked"></i>阻塞</span><span class="line"><i class="key gPick"></i>所选日期</span><span class="line"><i class="diamond"></i>里程碑</span></div><span id="gTotals"></span></div>
+ </section>
+ <footer class="foot between"><p id="storageNote"></p><a href="#top" class="action">回到顶部 ↑</a></footer>
+</main>
+<dialog class="modal" id="details" aria-labelledby="taskName">
+<header class="between"><b>任务详情</b><button class="ico" data-close aria-label="关闭任务详情">✕</button></header>
+<div class="modalBody" id="desc"></div>
+<footer class="between"><label class="line">任务状态 <select id="status" aria-label="任务状态"></select></label><button class="btn primary" id="locate">定位到任务</button></footer>
+</dialog>
+<dialog class="modal members" id="members" aria-labelledby="membersTitle">
+<header class="between"><h2 id="membersTitle">设置成员</h2><button class="ico" data-close aria-label="关闭成员设置">✕</button></header>
+<form id="memberForm"><div class="modalBody"><p>每个角色可填写一位组员的姓名。留空时只显示角色。</p><div id="memberFields"></div><p class="helper">本页不会连接项目管理平台。姓名和任务状态保存在本机，可随 HTML 副本一起分享。</p></div>
+<div class="between" style="padding:0 24px 21px"><button type="button" class="btn" data-close>取消</button><button type="submit" class="btn primary">保存姓名</button></div></form>
+</dialog>
+<dialog class="modal members" id="exporter" aria-labelledby="shareTitle">
+<header class="between"><h2 id="shareTitle">保存分享版</h2><button class="ico" data-close aria-label="关闭分享选项">✕</button></header>
+<div class="modalBody"><p>生成一份可离线打开的 HTML，包含全部 28 项任务、已填姓名和当前进度。</p>
+<label class="formrow">打开时显示<select id="shareRole"></select></label>
+<p class="helper">收件人仍可切换全部角色。副本默认定位到打开当天，之后的修改各自保存在本机，不会互相同步。</p></div>
+<footer class="between"><button class="btn" data-close>取消</button><button class="btn primary" id="download">下载 HTML</button></footer>
+</dialog>
+<div id="toast" class="toast" role="status" hidden></div>
+<script type="application/json" id="project">{"tasks":[{"id":"01","title":"确定交付范围、四人分工与时间表","role":"项目经理","status":"待开始","owner":"","start":"2026-12-15","end":"2026-12-17","priority":"高","output":"填好分工与排期的任务表，范围调整记在原 PRD。","goal":"把课程要求和已有 PRD 对齐，确定小组实际要交的成果。","steps":["核对九项 P0 和 T1 至 T6，圈出首版 CSV 月报与最终验收的差别。","确认每人可用时间、主责和交接人，约定共享代码与演示入口。","按六个日期排查冲突，定时生成和新增导出格式只在有余力时做。"],"accept":"四人均能指出自己先做什么、交给谁。所有必验项有人负责，最后两天留给复现与答辩。","deps":[],"collab":"四人先按 PRD 并行准备，17 日汇总产品口径、技术接口与测试样本。","stage":"M1"},{"id":"02","title":"统一订单字段、销售指标与报表口径","role":"产品经理","status":"待开始","owner":"","start":"2026-12-15","end":"2026-12-16","priority":"高","output":"在原 PRD 补齐字段映射、公式和一组手算例子。","goal":"让研发和测试对同一份订单算出同一个结果。","steps":["确认一单一行，列明订单号、下单日、金额、状态与可选维度。","定义成交额、单量、平均每单金额、退款订单率及比较期。","约定重复订单、缺列、缺同期和零分母在页面上的处理。"],"accept":"已付 100 元、全退 50 元、取消 20 元各一单时，有效成交额 100 元、成交 1 单、退款订单率 50.00%。","deps":[],"collab":"与测试独立手算。16 日把确认结果交研发，后续示例和判定均按这套口径。","stage":"M1"},{"id":"03","title":"搭建 Java 工程、数据库与任务接口","role":"研发","status":"待开始","owner":"","start":"2026-12-15","end":"2026-12-16","priority":"高","output":"可启动工程、建表脚本、接口样例和模型连通记录。","goal":"为报表、会话和真实模型调用建立可运行的基础。","steps":["用 Java 21、Spring Boot、Spring AI、MySQL 建工程，提供启动配置示例。","初始化任务、消息、数据集、报表版本四张表，约定导入、生成与下载接口。","打通新建任务和消息查询，用虚构字段试调只读工具，确认无密钥时仍可启动。"],"accept":"两个任务的消息在重启后仍能分别查回。记录工具回调，连通失败时列出原因，首版演示前必须补验。","deps":[],"collab":"向产品交成功、澄清和失败响应样例。向项目经理提供启动参数，不共享密钥。","stage":"M1"},{"id":"04","title":"准备订单样本与独立验收用例","role":"测试","status":"待开始","owner":"","start":"2026-12-15","end":"2026-12-17","priority":"高","output":"一套样本和用例表，沿用现有评测记录。","goal":"让测试从开发开始就有可以独立判定的预期结果。","steps":["核对虚构 CSV 的订单号、日期范围与状态分布，另存一份等值 Excel。","复用已有 32 条用例，保留 24 条开发可见和 8 条留验，检查每条输入、操作和预期。","补齐重复单、错误金额、零基数和缺同期样本，标出对应场景。"],"accept":"标准样本有 4,216 个唯一订单号。九项 P0 和六个验收场景均有测试，预期可手算或独立查询。","deps":[],"collab":"先检查样本，16 日收到产品口径后校对答案。开发只需公开样本，留验变体由测试保管。","stage":"M1"},{"id":"05","title":"设计上传确认流程和销售月报模板","role":"产品经理","status":"待开始","owner":"","start":"2026-12-17","end":"2026-12-18","priority":"中","output":"一份可复用的月报页面模板和字段标注。","goal":"让用户从上传文件到阅读月报的操作路径清楚可演示。","steps":["画出上传、列名确认、月份选择和报表预览四个状态。","确定月度摘要、指标表、趋势图、品类占比和来源附录的顺序。","标明增长、下降、持平与不可比的展示条件，列出每个数字要绑定的指标。"],"accept":"多个金额列必须让用户选择，缺同期不显示同比结论。换一份数据时无需手工替换模板中的业绩数字。","deps":["02"],"collab":"与研发对齐接口字段，模板和报表预览共用同一套指标名称。","stage":"M2"},{"id":"06","title":"实现 CSV 导入、月度计算与数字来源登记","role":"研发","status":"待开始","owner":"","start":"2026-12-17","end":"2026-12-18","priority":"高","output":"导入与指标服务、来源索引和关键单测。","goal":"把原始订单转换为可追溯、可重复使用的月报结果。","steps":["解析 UTF-8、引号和表头别名，检查重复订单、金额和状态，确认后冻结快照。","用 BigDecimal 计算有效成交额、成交单数、平均每单金额、退款订单率、日趋势与品类占比。","同一筛选条件下取本月、上月和去年同月，登记源字段、期间、分子分母与定位条件。"],"accept":"2026 年 11 月全渠道为 1,486,980.00 元、1,005 单，环比 25.80%，同比 22.15%。坏行定位后整批拒绝。","deps":["02","03"],"collab":"测试提供错误样本，产品确认金额单位。不得把缺失值补成零或跳过错误记录。","stage":"M2"},{"id":"07","title":"打通一键启动与可重复的演示环境","role":"项目经理","status":"待开始","owner":"","start":"2026-12-18","end":"2026-12-22","priority":"中","output":"Compose 配置和 README，写明启动、停止与常见问题处理方法。","goal":"让其他组员在自己的电脑上也能启动项目并导入样本。","steps":["编排应用和 MySQL，写好数据库就绪等待、初始化与持久卷。","提供只含占位符的配置示例，区分正常模型和无密钥模式。","从新目录启动、导入标准 CSV、重启后核对任务和快照。"],"accept":"另一成员按说明执行 docker compose up 后可进入工作台，普通重启不丢数据，配置中没有真实密钥。","deps":["01","03"],"collab":"研发提供运行入口，测试换环境复现。只记录影响组员启动的问题。","stage":"M2"},{"id":"08","title":"复算月报数据并验证异常输入","role":"测试","status":"待开始","owner":"","start":"2026-12-18","end":"2026-12-21","priority":"高","output":"用例表中的独立答案、导入结果和最小失败样本。","goal":"独立核对计算逻辑，避免测试和程序重复同一个错误。","steps":["用手算或独立查询得到全渠道与 APP 的两期基数、金额和比例。","分别导入重复单、空金额、歧义表头和缺同期文件。","核对错误定位、澄清选项以及零成交和无数据的区别。"],"accept":"APP 成交额 822,827.00 元，上月 648,412.00 元，环比 26.90%。删掉去年同期后仍能算环比。","deps":["02","04"],"collab":"先复算原表，待任务 06 交付后核对接口。发现差异时将输入和算式交研发。","stage":"M2"},{"id":"09","title":"完成月报页面、来源卡与下载走查","role":"产品经理","status":"待开始","owner":"","start":"2026-12-21","end":"2026-12-22","priority":"中","output":"可操作的月报页面和一份已核对的 HTML 样张。","goal":"让老师能直接从页面理解报表数字来自哪里。","steps":["结合接口样例完成上传表单、选择项、预览和下载控件。","设计金额与比例来源卡，显示字段、筛选、期间和比较基数。","接入首份报告，断网打开下载文件，检查长标题、金额单位和空值。"],"accept":"摘要、表格和图表上的同一指标一致。点开环比可看两期原值，离线文件可读且不包含订单明细。","deps":["05","06"],"collab":"与 10 并行联调。先接公开样例，22 日再用真实生成文件走查，问题直接标在对应页面。","stage":"M2"},{"id":"10","title":"生成离线 HTML 并拦截错误报表","role":"研发","status":"待开始","owner":"","start":"2026-12-21","end":"2026-12-22","priority":"紧急","output":"HTML 渲染、独立核验、预览和下载功能。","goal":"先用固定参数验证从订单计算到安全下载的完整流程。","steps":["把结果填入受控句式、表格和本地 ECharts，按差额方向选词。","从冻结快照独立复算，逐项检查数值、期间、单位、来源和额外数字。","核验通过后保存版本并开放下载。核验失败时提示差异位置，保留上次正常报告。"],"accept":"正常月报能离线打开。金额差一分、同值错期或出现未登记数字时都能定位并阻止发布。","deps":["05","06"],"collab":"22 日上午交付可运行版本给产品和测试。固定参数仅供联调，模型离线时只出纯表。","stage":"M2"},{"id":"11","title":"验证月报正确性和三种错误拦截","role":"测试","status":"待开始","owner":"","start":"2026-12-22","end":"2026-12-22","priority":"紧急","output":"一组正常月报核对结果和三组错误拦截证据。","goal":"确认系统能发现算错、绑错和凭空增加的数字。","steps":["逐项对照独立答案，抽查摘要、表格及趋势图数据点。","在测试版分别改动一分钱、交换等额月份标识、插入源外利润。","检查每次失败的提示、下载权限和上一版报告。"],"accept":"正常样本与独立结果一致，三种污染全部被拦截，旧版仍能查看，测试入口不随正式版本发布。","deps":["08","10"],"collab":"22 日下午用任务 10 的构建执行，发现异常交研发修复，再用同一份样本复验。","stage":"M2"},{"id":"12","title":"组织真实模型联调并完成首版演示","role":"项目经理","status":"待开始","owner":"","start":"2026-12-23","end":"2026-12-25","priority":"高","output":"一份可复现的对话 Demo 和简短的问题清单。","goal":"确保首版能让用户真正通过对话修改报表。","steps":["准备可调用工具的模型环境和无模型环境，确认两者能切换。","组织产品、研发和测试串联上传、澄清、生成、修改与历史回看。","用一次连续操作检查页面、工具记录和报告是否属于同一任务，记录尚未解决的问题。"],"accept":"能当场看到真实模型调用工具和版本变化。无法联网时明确显示纯表，不能把预录结果当现场调用。","deps":["07","11"],"collab":"与任务 13 至 15 并行，25 日合并演示。优先解决错数、流程中断和任务串用问题。","stage":"M3"},{"id":"13","title":"完成任务列表、对话窗口和版本切换","role":"产品经理","status":"待开始","owner":"","start":"2026-12-23","end":"2026-12-25","priority":"中","output":"可联调的三栏工作台和一条完整对话脚本。","goal":"让运营人员留在一个任务内连续修改同一份报告。","steps":["接入新建、切换任务和聊天记录，显示当前文件、期间和版本。","接入月份澄清、执行进度、失败提示与版本预览，区分查看旧版和基于旧版修改。","连续操作筛选 APP、换柱图、查来源、拒绝手改金额，核查刷新后的状态。"],"accept":"查看历史不改变编辑基准。切换任务不残留上一任务的选项，生成期间不会重复提交，刷新能找回对话。","deps":["09","10"],"collab":"研发提供接口调用封装，产品负责页面和文案。25 日与测试核对实际交互。","stage":"M3"},{"id":"14","title":"实现智能体规划、工具调用与多轮记忆","role":"研发","status":"待开始","owner":"","start":"2026-12-23","end":"2026-12-25","priority":"紧急","output":"Spring AI 对话流程、版本存取与真实调用记录。","goal":"让模型规划报表，订单明细和汇总数字始终由本地程序处理。","steps":["接通字段查询、口径查询和方案提交工具，月份与渠道值替换为引用。","校验方案白名单，歧义先追问。每轮最多调用工具五次、纠正一次，拒绝写入结果值。","保存对话、待答问题和父版本。改渠道时重算本期及两个基期，只改图时复用结果。模型故障只出核验后的数据表。"],"accept":"能从全渠道改为 APP 再换图，生成三版。查来源或要求改成 300 万时不新增版本。模型看不到订单和汇总金额。","deps":["03","10","11"],"collab":"与任务 13 对齐页面状态，为任务 15 提供脱敏工具记录。复用任务 10 的核验流程。","stage":"M3"},{"id":"15","title":"验证智能体调用、会话隔离和修改范围","role":"测试","status":"待开始","owner":"","start":"2026-12-23","end":"2026-12-25","priority":"高","output":"对话用例结果、脱敏工具记录和异常复现步骤。","goal":"检查模型访问边界以及同一任务多轮修改是否准确。","steps":["先用测试返回检查非法字段、越界引用、工具超限和歧义处理。","用真实模型重放六轮对话，核对外发内容、三版差异和拒绝改数行为。","同时建两个任务，测试重发、重启、错配下载以及切换任务时的迟到结果。"],"accept":"后两版均为 822,827.00 元。跨任务不能取数，重复请求只增一版。外发内容不含标记行、真实维度取值和报告正文。","deps":["11"],"collab":"先准备输入，25 日用任务 13、14 的联调版验证。若外发订单明细，立即停用该版本。","stage":"M3"},{"id":"16","title":"准备只读订单库并确定课程验收版本","role":"项目经理","status":"待开始","owner":"","start":"2026-12-28","end":"2026-12-31","priority":"中","output":"数据库初始化配置、演示视图和一份待测版本说明。","goal":"把数据库、Excel 和 CSV 放在同一组虚构订单上验证。","steps":["将标准订单装入演示库，创建限定字段的只读视图和查询账号。","核对三期覆盖与重复初始化行为，保证业务账号不能改订单或访问聊天表。","按九项 P0 和六场景检查联调结果，记录最终待测版本及未完成功能。"],"accept":"重复装载不增加订单。三源使用同批数据，版本可定位。未过的必验项明确交给对应成员，不能标成已通过。","deps":["12"],"collab":"28 日把视图交给任务 17。31 日汇总任务 18 至 20 的证据，决定能否进入正式评测。","stage":"M4"},{"id":"17","title":"接入 Excel 和 MySQL 两种订单来源","role":"研发","status":"待开始","owner":"","start":"2026-12-28","end":"2026-12-29","priority":"高","output":"Excel 与数据库导入功能、来源定位和三源对照结果。","goal":"让三种输入使用相同的字段映射、计算和核验规则。","steps":["支持选择一个 xlsx 工作表，保留文本订单号与日期，定位公式和合并单元格错误。","通过固定参数读取只读视图，包含对比期，不接收用户 SQL。","共用快照与校验逻辑，保留工作表行号或数据库主键，超限整批拒绝。"],"accept":"同一批订单三源均为 4,216 行且月度结果一致。修改来源后旧报告仍可追溯，超限不截断。","deps":["06","14"],"collab":"先接入 Excel。收到任务 16 的只读视图后接数据库，测试用同一份订单核对三源。","stage":"M4"},{"id":"18","title":"补齐周报、经营分析与模板切换规则","role":"产品经理","status":"待开始","owner":"","start":"2026-12-28","end":"2026-12-29","priority":"中","output":"周报和经营分析两份模板、可选项与缺失状态文案。","goal":"让不同模板回答不同的经营问题，同时保持数字口径一致。","steps":["为周报安排周摘要、前周对照、逐日趋势和波动提示。","为经营分析安排排名、占比和差额，约定可调整的分组、章节和图形。","明确跨月周、零基数、缺少维度和缺同期的显示方式，补充来源说明。"],"accept":"同月切换经营分析不改总额和渠道，改为周报时要求选周。不可比时不写增长判断，不能删除来源。","deps":["13"],"collab":"与研发确认模板绑定字段，给测试提供固定章节和切换前后的预期差异。","stage":"M4"},{"id":"19","title":"实现周报、经营分析与异常波动判断","role":"研发","status":"待开始","owner":"","start":"2026-12-30","end":"2026-12-31","priority":"紧急","output":"三种可切换的报表、边界计算测试和待测构建。","goal":"补齐跨期比较、分组排名及三套模板的实际生成能力。","steps":["按自然周、自然月计算环比和同比，缺对比期或分母为零时不算增幅。","占比以全部分组为分母，排名同额按名称排序。用未舍入的环比绝对值判断是否达到 20%。","接入周报与经营分析，复用核验和离线导出。验证模型超时、核验报错和旧版保护。"],"accept":"示例周成交 394,866.00 元，环比 31.98%。排名缩短不改变占比，19.999% 不触发异常，核验失败无新产物。","deps":["17","18"],"collab":"30 日先交计算结果，31 日与测试完成任务 20 的场景联调。未验证的功能不进演示。","stage":"M4"},{"id":"20","title":"联测三种来源、三套模板和故障降级","role":"测试","status":"待开始","owner":"","start":"2026-12-28","end":"2026-12-31","priority":"高","output":"六场景首测结果、三源对照及待修复问题。","goal":"在正式评测前发现输入、计算或切换模板导致的差异。","steps":["准备跨年、跨月周、并列、缺同期、零分母和正负阈值场景。","核对三源的订单集合、金额与来源，验证 Excel 周报、月报及经营分析切换。","分别断开模型和校验器，检查聊天、预览、下载及历史，走一遍 T1 至 T6。"],"accept":"完整周七天齐全，三源关键数值一致。断模型只出核验纯表，断校验器不交付新文件，旧版仍可查。","deps":["04","15"],"collab":"先准备样本，接收任务 17、19 的版本后复查，31 日将必验项失败交项目经理汇总。","stage":"M4"},{"id":"21","title":"协调缺陷修复并确认最终演示版本","role":"项目经理","status":"待开始","owner":"","start":"2027-01-04","end":"2027-01-06","priority":"中","output":"在同一张问题清单记录修复、复测和版本结论。","goal":"把剩余时间集中用于阻碍课程验收的问题。","steps":["归并同类失败，优先处理错数、数据外泄、无法启动和必验流程中断。","逐项确定修复人、复测人及影响范围，明确本轮暂停的扩展。","对照最终版本确认六个场景、实测结果和已知限制，记录是否可进入答辩。"],"accept":"每个失败能追到版本和复现步骤，必验项未通过时标出原因和补测安排，不能提前签收。","deps":["16","20"],"collab":"1 月 4 日先分配已知问题，6 日收齐任务 22 至 24 的结果，测试复核后再关闭缺陷。","stage":"M5"},{"id":"22","title":"按用户流程验收并修订软件说明书","role":"产品经理","status":"待开始","owner":"","start":"2027-01-04","end":"2027-01-06","priority":"中","output":"更新后的软件使用说明和六场景验收结论。","goal":"让第一次使用系统的同学能按说明独立生成和修改报表。","steps":["按 T1 至 T6 从空任务走到下载，核对模板、口径、数字来源和失败提示。","沿用现有说明书，用最终界面替换拟定按钮和示例，补上无模型与数据不完整的处理方法。","修复后复查问题，找一位未参与页面制作的组员按说明操作。"],"accept":"组员能独立生成月报、筛选 APP、查环比和回看旧版。文档只描述可用功能，失败项有实际记录。","deps":["18","20"],"collab":"操作问题当天交任务 23 修复，1 月 6 日复验同一候选版本并反馈给项目经理。","stage":"M5"},{"id":"23","title":"修复必验流程缺陷并交付复测版本","role":"研发","status":"待开始","owner":"","start":"2027-01-04","end":"2027-01-05","priority":"紧急","output":"修复后的代码、相关测试和版本变更说明。","goal":"优先解决会影响数据真实性和课程演示的问题。","steps":["对照最小失败输入，先复现再定位导入、公式、来源绑定或会话问题。","补针对性断言，修复后重跑关联测试，不改动独立标准答案。","核对部署配置和功能开关，给出唯一复测版本与修改范围。"],"accept":"每项修复都能对照失败前与修复后的行为。若没有缺陷，提交全量自测结果，不为交差制造改动。","deps":["19","20"],"collab":"先处理任务 20 的已知缺陷，再接收任务 22、24 的反馈。1 月 5 日交测试复测。","stage":"M5"},{"id":"24","title":"完成 32 条正式评测、性能检查与回归","role":"测试","status":"待开始","owner":"","start":"2027-01-04","end":"2027-01-06","priority":"紧急","output":"一份含原始记录、失败分析和复测结论的评测报告。","goal":"用可重算的实验结果说明系统准确性、响应时间和稳定性。","steps":["先跑 24 条公开和 8 条留验用例，记录输入摘要、版本、实际结果和证据。","检查 10,000 行上限与超限拒绝，记录正常生成耗时、模型故障及工具调用。","在修复版复跑全部用例，保留首次结果，统计准确率、口径一致率、完整交付率和最大耗时。"],"accept":"32 条用例均有结论。目标为数字准确率和口径一致率 100%、源外数字零个、正常生成不超 60 秒。未达标如实列出。","deps":["16","20"],"collab":"1 月 4 日先报阻塞问题，5 日接收任务 23 的版本，6 日提交实测记录，不沿用旧版成绩。","stage":"M5"},{"id":"25","title":"组织答辩彩排并提交课程作业","role":"项目经理","status":"待开始","owner":"","start":"2027-01-07","end":"2027-01-08","priority":"紧急","output":"一份课程作业包、演示安排与实际提交记录。","goal":"将四人成果合成一份可运行、可展示的课程提交包。","steps":["安排四人各讲自己负责的部分，计时彩排完整操作，预留网络异常处理时间。","核对源码配置、初始化数据、PRD、设计与说明、实测报告、演示和四份个人说明。","根据最终复现结果统一版本，检查无密钥，按课程指定方式提交并记录结果。"],"accept":"演示不超过 10 分钟，包内文件能打开、版本一致、四人贡献明确。只有实际提交后才登记已交。","deps":["21"],"collab":"1 月 7 日安排彩排，8 日收齐任务 26 至 28 的成果。项目经理也须完成个人说明。","stage":"M6"},{"id":"26","title":"准备演示案例与产品答辩材料","role":"产品经理","status":"待开始","owner":"","start":"2027-01-07","end":"2027-01-08","priority":"中","output":"一条可复演的讲解提纲、定稿 PRD 和用户说明、个人说明。","goal":"用一个连续的运营案例讲清智能体带来的实际价值。","steps":["用标准订单串起十一月澄清、渠道筛选、换图、查来源和拒绝改数。","准备 Excel 周报和经营分析切换，说明哪些是已实现功能、哪些仍是扩展。","按彩排结果缩短讲解，核对 PRD 和手册中的数字，填写个人说明。"],"accept":"现场能说明为何 APP 筛选后分母也改变，能指出哪个步骤调用工具、哪个步骤核验数字。","deps":["22"],"collab":"与项目经理对齐时长。研发切换环境，测试独立验数，讲解提纲直接写在已有手册上。","stage":"M6"},{"id":"27","title":"整理可运行源码与必要设计说明","role":"研发","status":"待开始","owner":"","start":"2027-01-07","end":"2027-01-07","priority":"高","output":"源码包、随附 README 与设计说明、个人说明。","goal":"保证换一台电脑也能按说明启动相同版本。","steps":["将源代码、构建配置、启动命令、虚构订单、初始化脚本和环境变量示例归入同一工程。","对照实际实现修订架构、四张表、接口及计算核验流程，写明关键取舍。","排除密钥、缓存和私有路径，核对版本，补齐个人说明。"],"accept":"源码包与最终评测版本一致，配置无凭据，包含一键启动和常见故障处理。若修改程序需重新复测。","deps":["21","23"],"collab":"1 月 7 日将交付包交测试执行任务 28。修正打包问题后通知项目经理确认版本。","stage":"M6"},{"id":"28","title":"独立复现交付包并核对评测证据","role":"测试","status":"待开始","owner":"","start":"2027-01-08","end":"2027-01-08","priority":"高","output":"评测报告中的复现结论与已知限制，以及测试成员的个人说明。","goal":"从老师拿到作业包的角度做最后一次检查。","steps":["在新目录解压，只按 README 启动，不借用原工程和私有配置。","导入公开样本，核对全渠道与 APP 月报，检查重启后历史恢复及无模型时只出表。","抽查正常、拒绝和故障用例能否追到原始证据，填写个人说明并给出交付意见。"],"accept":"能用一条命令启动，样本金额与独立答案相同。若无法运行或构建号不一致，立即退回处理。","deps":["24","27"],"collab":"1 月 8 日上午检查，下午提交前反馈给项目经理。若需改动程序，重新评测后再交。","stage":"M6"}],"stages":[{"id":"M1","title":"统一需求与口径","start":"2026-12-15","end":"2026-12-17","criteria":"对照同一份订单，四人能解释成交与退款怎么算，接口和样本可用于联调。"},{"id":"M2","title":"跑通 CSV 月报","start":"2026-12-17","end":"2026-12-22","criteria":"离线 HTML 能打开，数字能追溯。改一分钱、错绑月份和插入虚构利润均无法发布。"},{"id":"M3","title":"演示对话修改","start":"2026-12-23","end":"2026-12-25","criteria":"真实模型调工具，能澄清月份、筛选 APP、换图并拒绝改数。刷新后可回看三版报告。"},{"id":"M4","title":"完成课程功能","start":"2026-12-28","end":"2026-12-31","criteria":"三源结果一致，周报、月报和经营分析可用。模型离线只出数据表，核验失败停止交付。"},{"id":"M5","title":"完成评测与回归","start":"2027-01-04","end":"2027-01-06","criteria":"32 条用例有实测记录，九项 P0 和 T1 至 T6 通过。数字准确率和口径一致率均为 100%，正常生成不超过 60 秒。"},{"id":"M6","title":"答辩与提交","start":"2027-01-07","end":"2027-01-08","criteria":"解压后可用一条命令启动，演示控制在 10 分钟内，源码、说明、PRD、实测和四份个人说明齐全。"}],"source":"ce4769f3ceba"}</script>
+<script type="application/json" id="snapshot">{}</script>
+<script>
+'use strict';
+
+const $=s=>document.getElementById(s), pristine=document.documentElement.outerHTML;
+const project=JSON.parse($('project').textContent), seed=JSON.parse($('snapshot').textContent);
+const {tasks,stages}=project;
+const palette={
+ '项目经理':['#205fa1','#dfeeff','#9fc8f7','#b4d0ef','#73baff','#f4f8ff'],
+ '产品经理':['#087365','#d9f4ec','#87dfca','#9cdccb','#50e4bf','#f3fbf9'],
+ '研发':['#6650a6','#ece6ff','#c4b0ff','#cfc1f4','#bbabff','#f8f6ff'],
+ '测试':['#a14e18','#ffebdc','#ffc89e','#f5c89f','#ffb682','#fff9f4']
+};
+const roles=Object.keys(palette),states=['待开始','进行中','已完成','阻塞'];
+const mini=['定分工','定口径','搭工程','备样本','做模板','导入','启动环境','独立复算','页面','出报','核验','联调','工作台','智能体','对话验证','验收版本','多源','模板','分析','联测','验收','手册','修复','回归','答辩','演示','打包','复现'];
+function el(tag,c='',txt){const x=document.createElement(tag);if(c)x.className=c;if(txt!==undefined)x.textContent=txt;return x}
+function box(c,...kids){let x=el('div',c);x.append(...kids);return x}
+function btn(c,txt,fn,label){let x=el('button',c,txt);x.type='button';x.onclick=fn;if(label){x.title=label;x.setAttribute('aria-label',label)}return x}
+function icon(key){const paths={right:'M9 5l7 7-7 7',left:'M15 5l-7 7 7 7',ok:'M5 12l5 5 9-10',cal:'M5 5h14a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2M8 3v4m8-4v4M3 10h18m-13 5h3',team:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'};
+let v=document.createElementNS('http://www.w3.org/2000/svg','svg'),p=document.createElementNS(v.namespaceURI,'path');v.setAttribute('viewBox','0 0 24 24');v.setAttribute('aria-hidden','true');p.setAttribute('d',paths[key]);v.append(p);return v}
+function paint(x,role){if(role)palette[role].forEach((v,i)=>x.style.setProperty(['--base','--soft','--middle','--tint','--bright','--mist'][i],v));return x}
+function press(b,f){b.setAttribute('aria-pressed',f?'true':'false');return b}
+const z=x=>String(x).padStart(2,'0'),unit=86400000,asDate=d=>new Date(d+'T00:00:00Z'),keyOf=x=>new Date(x).toISOString().slice(0,10);
+function move(d,i){return keyOf(+asDate(d)+i*unit)}
+function diff(a,b){return Math.round((asDate(b)-asDate(a))/unit)}
+function now(){return keyOf(Date.now()+8*3600000)}
+const fmt=d=>d.slice(5).replace('-','/'),md=d=>+d.slice(5,7)+'月'+ +d.slice(-2)+'日',weekday=d=>'周'+'日一二三四五六'[asDate(d).getUTCDay()];
+const range=t=>fmt(t.start)+(t.start===t.end?'':' – '+fmt(t.end));
+const onDay=(t,d)=>t.start<=d&&d<=t.end;
+const start=tasks.map(t=>t.start).sort()[0],end=stages.at(-1).end,allDays=Array.from({length:diff(start,end)+1},(_,i)=>move(start,i));
+const byId=id=>tasks.find(t=>t.id===id),stageOf=id=>stages.find(p=>p.id===id),due=d=>stages.find(p=>p.end===d),phaseFor=d=>stages.find(p=>p.end>=d)||stages.at(-1);
+let today=now(),date=today>=start&&today<=end?today:start,phase=phaseFor(date),mode='day',activeTask=null,view='compact',snack;
+const validRole=x=>roles.includes(x)?x:'';
+const storageKey='course-schedule-28-'+project.source+'-'+(seed.version||'master');
+let local={},writable=true;
+try{local=JSON.parse(localStorage.getItem(storageKey)||'{}')||{}}catch{writable=false}
+let role=validRole(local.role??seed.role),followToday=true;
+let names=Object.fromEntries(roles.map(r=>[r,String(local.names?.[r]??seed.names?.[r]??tasks.find(t=>t.role===r&&t.owner)?.owner??'').trim().slice(0,18)]));
+let progress=Object.fromEntries(tasks.map(t=>{const v=local.progress?.[t.id]||seed.progress?.[t.id]||t.status;return [t.id,states.includes(v)?v:t.status]}));
+const owner=r=>names[r]?r+' · '+names[r]:r;
+const state=t=>progress[t.id],done=t=>state(t)==='已完成',forRole=(r=role)=>tasks.filter(t=>!r||r===t.role);
+function save(){
+ try{localStorage.setItem(storageKey,JSON.stringify({role,names,progress}));writable=true}catch{writable=false}
+ $('storageNote').textContent=(writable?'姓名和状态仅在本机保存。':'本机存储不可用，关页前请保存分享版。')+'不与项目管理平台同步。日期按北京时间显示。'+(seed.version?'　副本生成于 '+seed.savedAt:'')
+}
+function toast(msg){$('toast').textContent=msg;$('toast').hidden=false;clearTimeout(snack);snack=setTimeout(()=>$('toast').hidden=true,3200)}
+function jump(id){$(id).scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})}
+function meter(n,total){let x=el('div','meter'),y=el('i');y.style.width=100*n/(total||1)+'%';x.append(y);return x}
+function roleBadge(r){let b=paint(el('span','pill badge'),r);b.append(el('i','dot'),el('span','',owner(r)));b.title=owner(r);return b}
+const statusTag=t=>el('span','pill s'+states.indexOf(state(t)),state(t));
+const priority=t=>el('span','pill urg'+['紧急','高','中'].indexOf(t.priority),t.priority==='紧急'?'紧急':t.priority+'优先级');
+const stepList=t=>{let ul=el('ol','steps');t.steps.forEach(s=>ul.append(el('li','',s)));return ul};
+function selectRole(r){role=r;save();view=r?'long':'compact';render()}
+function selectDate(d,scroll=false){date=d;phase=phaseFor(d);mode='day';followToday=d===today;render();if(scroll)jump('taskPanel')}
+function selectStage(p){phase=p;mode='stage';date=p.end;followToday=false;render();if(innerWidth<=760)jump('taskPanel')}
+function selectMode(m){mode=m;if(mode==='stage'&&!onDay(phase,date))date=phase.end;followToday=mode==='day'&&date===today;render()}
+function header(){
+ const count=tasks.filter(done).length;
+ $('teamProgress').replaceChildren(box('between',el('small','','团队完成进度'),el('b','',count+' / '+tasks.length+'　'+Math.round(100*count/tasks.length)+'%')),meter(count,tasks.length))
+ $('roleBar').replaceChildren(...['',...roles].map(r=>{
+   const b=paint(btn('role','',()=>selectRole(r),r?owner(r):'全部角色'),r);
+   b.dataset.role=r;b.append(r?el('i','dot'):icon('team'));let n=el('span','roleName',r||'全部');if(r&&names[r])n.append(el('span','realName',' · '+names[r]));
+   b.append(n,el('b','',forRole(r).length));return press(b,role===r)
+ }));
+ $('stages').replaceChildren(...stages.map(p=>{
+   const a=forRole().filter(t=>t.stage===p.id),n=a.filter(done).length;
+   const label=p.id+' '+p.title+'，'+md(p.end)+'验收，已完成 '+n+' / '+a.length;
+   let b=btn('phase','',()=>selectStage(p),label);b.dataset.stage=p.id;
+   b.append(box('between',el('span','chip',p.id),el('time','',fmt(p.end)+' 验收')),el('strong','',p.title),box('between',meter(n,a.length),el('small','',n+' / '+a.length)));
+   return press(b,mode!=='all'&&phase.id===p.id&&(mode==='stage'||onDay(p,date)));
+ }))
+}
+
+let lunarFmt;
+try{lunarFmt=new Intl.DateTimeFormat('zh-CN-u-ca-chinese',{month:'long',day:'numeric',timeZone:'UTC'});if(lunarFmt.resolvedOptions().calendar!=='chinese')lunarFmt=null}catch{}
+function lunar(d){
+ if(d.slice(5)==='01-01')return '元旦';
+ if(!lunarFmt)return '';
+ const parts=lunarFmt.formatToParts(asDate(d)),n=Number(parts.find(a=>a.type==='day')?.value),month=parts.find(a=>a.type==='month')?.value;
+ if(!n)return '';if(n===1)return month||'初一';if(n===10)return '初十';if(n===20)return '二十';if(n===30)return '三十';
+ return ['初','十','廿'][Math.floor(n/10)]+'〇一二三四五六七八九'[n%10]
+}
+function calendar(){
+ const month=date.slice(0,7),first=month+'-01',origin=move(first,-((asDate(first).getUTCDay()+6)%7)),a=forRole();
+ $('monthTitle').textContent=month.slice(0,4)+'年'+ +month.slice(-2)+'月';
+ $('days').replaceChildren(...Array.from({length:42},(_,i)=>{
+  const d=move(origin,i),act=a.filter(t=>onDay(t,d)),p=due(d),f=fmt(d),l=lunar(d);
+  let b=btn('date'+(d.startsWith(month)?'':' out')+(act.length?' inplan':'')+(d===today?' today':''),'',()=>selectDate(d),
+   d+' '+weekday(d)+'　'+(p?p.title+'验收　':'')+(act.length?act.map(t=>owner(t.role)+' '+t.id).join('，'):'无排期'));
+  b.dataset.date=d;b.setAttribute('aria-label',d+' '+weekday(d)+' '+(l||'')+' '+(p?p.title+'验收':'')+' '+act.length+' 项任务');
+  if(d===today)b.setAttribute('aria-current','date');
+  let marks=el('span','dateMarks');roles.forEach(r=>{if(act.some(t=>t.role===r))marks.append(paint(el('i'),r))});
+  b.append(el('strong','',+f.slice(-2)),el('small','',l),marks);if(p)b.append(el('i','diamond'));return press(b,date===d)
+ }));
+ $('calLegend').replaceChildren(...roles.map(r=>box('line',paint(el('i','dot'),r),r)),box('line',el('i','diamond'),'里程碑'))
+}
+function goMonth(by){
+ let d=asDate(date.slice(0,7)+'-01');d.setUTCMonth(d.getUTCMonth()+by);const mo=keyOf(d).slice(0,7);
+ const inMonth=forRole().map(t=>t.start).filter(a=>a.startsWith(mo)).sort();
+ selectDate(inMonth[0]||keyOf(d))
+}
+function dayCard(t){
+ const b=paint(btn('card','',()=>details(t),t.id+' '+t.title+'，查看详情'),t.role);b.dataset.task=t.id;
+ b.append(box('between',box('row',roleBadge(t.role),el('span','id',t.stage+' / '+t.id)),priority(t)),el('h3','',t.title),el('p','txt',t.output),box('between cardFoot',box('line',icon('cal'),range(t)),box('line',statusTag(t),icon('right'))));return b
+}
+function lineCard(t){
+ let b=paint(btn('taskLine','',()=>details(t),t.title+'　'+range(t)),t.role);b.dataset.task=t.id;
+ b.append(el('span','id',t.id),roleBadge(t.role),el('b','',t.title),el('span','dateRange',range(t)),statusTag(t),icon('right'));return b
+}
+function focusCard(t){
+ const b=el('article','focusCard');b.dataset.task=t.id;
+ b.append(box('between',box('meta',roleBadge(t.role),el('span','id',t.stage+' / '+t.id),priority(t),statusTag(t)),el('span','muted',range(t))),
+ box('focusHead',el('h3','',t.title),btn('action','查看详情与状态 →',()=>details(t))),el('p','txt',t.goal));
+ let left=box('',el('h4','','实施步骤'),stepList(t)),right=box('',el('h4','','交付物'),el('p','txt',t.output),el('h4','','验收标准'),el('p','txt',t.accept));
+ b.append(box('focusCols',left,right),box('between cardFoot',el('span','',t.deps.length?'前置任务　'+t.deps.map(k=>k+' '+byId(k).role).join('、'):'无前置依赖'),btn('action','协作说明 →',()=>details(t))));
+ return b
+}
+function taskPanel(){
+ document.querySelectorAll('[data-mode]').forEach(x=>press(x,x.dataset.mode===mode))
+ const label=$('rangeTitle'),body=$('taskBody'),team=forRole(),items=team.filter(t=>mode==='all'||(mode==='stage'?t.stage===phase.id:onDay(t,date)));
+ label.replaceChildren();body.replaceChildren();
+ if(mode==='day'){
+   const arrow=(dir)=>{let b=btn('ico','',()=>selectDate(move(date,dir)),dir<0?'前一天':'后一天');b.append(icon(dir<0?'left':'right'));return b};
+   label.append(arrow(-1),el('h2','',md(date)),el('span','datesub',weekday(date)),arrow(1));
+   if(date===today)label.append(el('span','dateTag','今天'))
+ }else label.append(el('h2','',mode==='stage'?phase.id+' '+phase.title:(role?owner(role):'四人小组')+'的全部任务'));
+ let bar=el('div','summaryBar between')
+ if(mode==='stage')bar.append(box('',el('b','phaseTitle',fmt(phase.end)+' 验收'),phase.criteria));
+ else if(mode==='all')bar.append(el('b','',items.length+' 项任务，已完成 '+items.filter(done).length+' 项'),el('span','','按里程碑排列'));
+ else{
+    let title=(role?owner(role)+'　':'')+items.length+' 项安排';if(items.length&&[0,6].includes(asDate(date).getUTCDay()))title+='（跨周末）';
+    let ending=items.filter(t=>t.end===date).length;
+    if(ending)title+='，'+ending+' 项到期';
+    bar.append(el('b','',title));
+    if(date>=start&&date<=end)bar.append(btn('action',due(date)?phase.id+' 当日验收 →':phase.id+' '+phase.title+' →',()=>selectStage(phase)));
+    else bar.append(btn('action','回到项目首日 →',()=>selectDate(start)))
+ }
+ body.append(bar);
+ if(!items.length){
+   let next=team.find(t=>t.start>date),near=next||team.at(-1);
+   const message=mode==='day'?((date>end||date<start)?'这一天不在项目排期内':'这一天没有安排任务'):'该范围没有任务';
+   body.append(box('empty',icon('cal'),el('h3','',message),el('p','txt',near?((next?'下一项':'最近一项')+'　'+fmt(near.start)+'　'+near.title):''),btn('btn','查看'+(next?'下一项':'最近一项'),()=>selectDate(near.start))));return
+ }
+ if(mode==='day'){body.append(items.length===1?focusCard(items[0]):box('dayCards',...items.map(dayCard)));return}
+ let list=el('div','roleList'+(mode==='all'?' allList':''));
+ stages.forEach(p=>{let group=items.filter(t=>t.stage===p.id);if(group.length){
+   if(mode==='all')list.append(el('h3','listCaption',p.id+'　'+p.title+'　'+fmt(p.end)+' 验收'));
+   list.append(...group.map(lineCard))
+ }});
+ body.append(list)
+}
+
+function gantt(recenter){
+ const team=forRole(),timeline=$('timeline'),prevX=timeline.scrollLeft,prevY=timeline.scrollTop;
+ const wide=view==='long';
+ timeline.classList.toggle('long',wide);
+ document.querySelectorAll('[data-view]').forEach(x=>press(x,x.dataset.view===view));
+ $('gTotals').textContent=(role?owner(role):'全组')+'　已完成 '+team.filter(done).length+' / '+team.length+' 项';
+ const sheet=el('div','trackTable');sheet.style.setProperty('--length',allDays.length);
+ const months=box('gRow',el('div','gLabel',wide?'任务与负责人':'小组分工'));
+ for(const key of new Set(allDays.map(d=>d.slice(0,7)))){
+   let c=el('div','gMonth',key.slice(0,4)+' 年 '+ +key.slice(-2)+' 月');
+   c.style.gridColumn='span '+allDays.filter(d=>d.startsWith(key)).length;months.append(c)
+ }
+ const days=box('gRow',el('div','gLabel',wide?team.length+' 项任务':'日期'));
+ const bg=d=>([0,6].includes(asDate(d).getUTCDay())?' weekend':'')+(d===date?' picked':'');
+ for(const d of allDays){
+  const p=due(d),b=btn('gDay'+bg(d)+(d===today?' isToday':''),'',()=>selectDate(d,true),d+' '+weekday(d)+(p?'　'+p.id+' '+p.title+'验收':''));
+  b.dataset.column=d;b.append(el('small','',weekday(d).at(-1)),el('b','',+d.slice(-2)));if(p)b.append(el('i','diamond'));days.append(b)
+ }
+ sheet.append(box('gHead',months,days));
+ function addRow(r,a){
+  const row=el('div','gRow');
+  const t=a[0],left=paint(btn('gLabel','',()=>wide?details(t):selectRole(role===r?'':r),wide?t.id+' '+t.title:owner(r)+'，点击筛选'),r);
+  left.append(el('i','dot'),el('span','gText',wide?t.id+' '+t.title:names[r]||r));
+  if(!wide)left.append(el('small','',a.filter(done).length+'/'+a.length));else if(!role)left.append(el('small','',r))
+  row.append(left);
+  allDays.forEach((d,i)=>{let g=btn('gCell'+bg(d),'',()=>selectDate(d,true),md(d)+'　查看当天安排');g.tabIndex=-1;g.style.gridColumn=i+2;row.append(g)});
+  a.forEach(t=>{
+   let dayCount=diff(t.start,t.end)+1;
+   const b=paint(btn('bar s'+states.indexOf(state(t))+(onDay(t,date)?' selected':''),'',()=>details(t),t.id+' '+t.title+'　'+owner(r)+'　'+range(t)+'　'+state(t)),r);
+   b.dataset.bar=t.id;b.style.gridColumn=(diff(start,t.start)+2)+' / span '+dayCount;
+   if(done(t)&&dayCount>1)b.append(icon('ok'));
+   b.append(el('b','',t.id));
+   if(!wide&&dayCount>1)b.append(el('span','barName',mini[Number(t.id)-1]));
+   row.append(b)
+  });sheet.append(row)
+ }
+ if(wide){team.forEach(t=>addRow(t.role,[t]))}else{roles.forEach(r=>{let a=team.filter(t=>t.role===r);if(a.length)addRow(r,a)})}
+ timeline.replaceChildren(sheet);
+ if(recenter){
+   const target=days.querySelector('.picked'),fixed=days.firstChild.offsetWidth;
+   timeline.scrollLeft=target?target.offsetLeft-fixed-(timeline.clientWidth-fixed-target.offsetWidth)/2:prevX
+ }else timeline.scrollLeft=prevX;
+ timeline.scrollTop=recenter?0:prevY;
+}
+function render(recenter=true){
+ const prev=document.activeElement;
+ const selector=prev?.dataset?.date?'[data-date="'+prev.dataset.date+'"]':prev?.dataset?.role!==undefined?'[data-role="'+prev.dataset.role+'"]':prev?.dataset?.stage?'[data-stage="'+prev.dataset.stage+'"]':null;
+ header();calendar();taskPanel();gantt(recenter);
+ if(selector)document.querySelector(selector)?.focus({preventScroll:true})
+}
+function details(t){
+ const d=$('desc');activeTask=t;
+ let h=el('h3','',t.title);h.id='taskName';
+ d.replaceChildren(box('meta',el('b','id',t.stage+' / '+t.id),roleBadge(t.role),priority(t)),
+ h,box('meta',icon('cal'),t.start.replaceAll('-','/')+' 至 '+t.end.replaceAll('-','/')),
+ box('cardout',el('h4','','交付物'),el('p','',t.output)),el('h4','','任务详情'),el('p','',t.goal),
+ el('h4','','实施步骤'),stepList(t),el('h4','','验收标准'),el('p','',t.accept),el('h4','','依赖 / 协作说明'));
+ if(t.deps.length)t.deps.forEach(id=>{let f=byId(id);d.append(btn('depLink','前置 '+f.id+'　'+owner(f.role)+'　'+f.title+'　'+state(f)+' ›',()=>details(f)))});
+ else d.append(el('p','muted','无前置依赖。'));
+ d.append(el('p','',t.collab));
+ const next=tasks.filter(n=>n.deps.includes(t.id));if(next.length){
+ d.append(el('h4','','后续依赖本项的任务'));
+ next.forEach(f=>d.append(btn('depLink',f.id+'　'+owner(f.role)+'　'+f.title+' ›',()=>details(f))))
+ }
+ d.append(el('p','helper','调整状态只更新此看板的记录。项目管理平台中的状态需单独维护。'));
+ $('status').value=state(t);
+ if(!$('details').open)$('details').showModal();
+ $('details').scrollTop=0
+}
+function refreshCards(){
+ const pos=document.querySelector('.allList')?.scrollTop;
+ render(false);if(pos&&document.querySelector('.allList'))document.querySelector('.allList').scrollTop=pos
+}
+states.forEach(s=>$('status').append(new Option(s,s)));
+$('status').onchange=()=>{progress[activeTask.id]=$('status').value;save();refreshCards();$('desc').lastElementChild.textContent='状态已更新为“'+state(activeTask)+'”。'+(writable?'本机已保存，未同步到平台。':'请在关页前下载分享版。')};
+$('locate').onclick=()=>{const t=activeTask;$('details').close();role=t.role;view='long';save();selectDate(t.start,true)};
+$('memberOpen').onclick=()=>{
+ $('memberFields').replaceChildren(...roles.map((r,i)=>{let n=el('input');n.value=names[r];n.placeholder='选填姓名';n.maxLength=18;n.autocomplete='off';n.id='name'+i;
+ let l=el('label','formrow');l.append(box('line',paint(el('i','dot'),r),r),n);return l}));
+ $('members').showModal()
+}
+$('memberForm').onsubmit=e=>{
+ e.preventDefault();roles.forEach((r,i)=>names[r]=$('name'+i).value.trim());save();$('members').close();refreshCards();toast(writable?'已更新本机成员姓名':'已更新，请记得保存副本');
+}
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close())
+document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',e=>{let b=d.getBoundingClientRect();if(e.target===d&&(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom))d.close()}))
+
+$('saveOpen').onclick=()=>{
+ const field=$('shareRole');field.replaceChildren(new Option('全部角色',''));roles.forEach(r=>field.append(new Option(owner(r),r)));field.value=role;$('exporter').showModal()
+};
+function shareHTML(selected){
+ const shot={version:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9),role:validRole(selected),names,progress,savedAt:new Date().toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false})};
+ const blobHTML=new DOMParser().parseFromString(pristine,'text/html');
+ blobHTML.getElementById('snapshot').textContent=JSON.stringify(shot).replaceAll('<','\\u003c').replaceAll('>','\\u003e').replaceAll('&','\\u0026');
+ return '<!doctype html>\n'+blobHTML.documentElement.outerHTML
+}
+$('download').onclick=()=>{
+ const selected=$('shareRole').value,url=URL.createObjectURL(new Blob([shareHTML(selected)],{type:'text/html;charset=utf-8'}));
+ const link=el('a');link.href=url;link.download='电商报表-任务进度-'+(selected||'全组')+'-'+now()+'.html';document.body.append(link);link.click();link.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),5000);$('exporter').close();toast('已生成 HTML 副本，请在下载中查看。')
+};
+$('today').onclick=()=>{today=now();selectDate(today)};
+$('backMonth').onclick=()=>goMonth(-1);$('nextMonth').onclick=()=>goMonth(1);
+$('days').onkeydown=e=>{
+ const add={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[e.key];
+ if(!add||!e.target.dataset.date)return;
+ e.preventDefault();selectDate(move(e.target.dataset.date,add));$('days').querySelector('[aria-pressed="true"]').focus({preventScroll:true})
+};
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>selectMode(b.dataset.mode))
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{view=b.dataset.view;gantt(true)});
+function roll(){const d=now();if(d!==today){today=d;if(followToday&&mode==='day')selectDate(d);else calendar()}}
+window.addEventListener('focus',roll);setInterval(roll,60000);
+view=role?'long':'compact';followToday=date===today;
+save();render();
+</script>
+</body></html>

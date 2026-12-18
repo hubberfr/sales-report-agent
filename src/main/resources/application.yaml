@@ -1,0 +1,26 @@
+spring:
+  application:
+    name: sales-report-agent
+  config:
+    import: optional:file:./.env[.properties]
+  datasource:
+    url: jdbc:mysql://${DB_HOST:127.0.0.1}:${DB_PORT:3307}/sales_report?connectionTimeZone=Asia/Shanghai&forceConnectionTimeZoneToSession=true
+    username: report_app
+    password: ${DB_APP_PASSWORD:}
+    hikari:
+      maximum-pool-size: 5
+      connection-timeout: 5000
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 11MB
+
+server:
+  port: ${APP_PORT:8080}
+
+report:
+  storage: ${REPORT_STORAGE:./data}
+  source:
+    url: ${spring.datasource.url}
+    username: report_reader
+    password: ${DB_READER_PASSWORD:}

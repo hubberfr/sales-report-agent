@@ -1,0 +1,4 @@
+*
+!target/
+target/*
+!target/sales-report-agent.jar
