@@ -1,0 +1,3 @@
+﻿order_id,order_date,amount,status,channel,category
+ZB0001,2027-01-05,120.00,paid,APP,手机数码
+ZB0002,2026-12-08,100.00,cancelled,APP,手机数码
