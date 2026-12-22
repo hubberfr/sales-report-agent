@@ -26,7 +26,7 @@ public record ReportSpec(
     public enum Template { WEEKLY, MONTHLY, ANALYSIS }
     public enum Dimension { REGION, CATEGORY, CHANNEL }
     public enum Metric {
-        VALID_SALES, ORDER_COUNT, AVG_ORDER, REFUND_ORDER_RATE,
+        VALID_SALES, ORDER_COUNT, AVG_ORDER, REFUND_ORDER_RATE, REFUND_COUNT, REFUND_BASE_COUNT,
         MOM, YOY, SHARE, SALES_DELTA
     }
     public enum Section { SUMMARY, METRICS, TREND, BREAKDOWN, RANKING, CHANGES, SOURCES }
