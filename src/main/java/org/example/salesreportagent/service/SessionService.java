@@ -1,7 +1,6 @@
 package org.example.salesreportagent.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import org.example.salesreportagent.domain.ReportSession;
 import org.example.salesreportagent.entity.ChatMessageEntity;
 import org.example.salesreportagent.entity.SessionEntity;
@@ -12,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 /** 会话与消息的业务逻辑，数据读写通过 MyBatis-Plus Mapper。 */
@@ -77,12 +77,17 @@ public class SessionService {
         entity.setContent(message.content());
         entity.setToolCallJson(message.toolCallJson());
         messageMapper.insert(entity);
-        sessionMapper.update(null, new LambdaUpdateWrapper<SessionEntity>()
-                .eq(SessionEntity::getId, sessionId)
-                .setSql("updated_at = CURRENT_TIMESTAMP(3)"));
+        touch(sessionId);
     }
 
-    private void requireSession(long sessionId) {
+    void touch(long sessionId) {
+        SessionEntity update = new SessionEntity();
+        update.setId(sessionId);
+        update.setUpdatedAt(LocalDateTime.now());
+        sessionMapper.updateById(update);
+    }
+
+    void requireSession(long sessionId) {
         if (sessionMapper.selectById(sessionId) == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "任务不存在");
         }
