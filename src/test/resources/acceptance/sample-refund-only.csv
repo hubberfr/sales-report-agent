@@ -1,0 +1,4 @@
+﻿order_id,order_date,amount,status,channel,category
+RF0001,2026-11-02,50.00,refunded,APP,手机数码
+RF0002,2026-11-03,30.00,refunded,APP,手机数码
+RF0003,2026-11-04,20.00,cancelled,APP,手机数码

@@ -1,0 +1,4 @@
+﻿order_id,order_date,amount,status,channel,category
+ML0001,2026-11-03,100.00,paid,APP,手机数码
+ML0002,2026-11-10,20.00,shipped,网页,家用电器
+ML0003,2026-10-08,80.00,paid,APP,手机数码
