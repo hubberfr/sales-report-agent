@@ -6,7 +6,7 @@
 >
 > **下一步**　补充任务 11 的错误注入验收材料，再接入任务 12–15 的对话与工作台。
 
-[快速启动](#快速启动)　[CSV 月度预览](#csv-月度预览)　[生成与下载月报](#生成与下载月报)　[业务示例](#业务示例)　[处理链路](#处理链路)　[指标口径](#指标口径)　[代码与接口](#代码与接口)　[数据库](#数据库)　[测试与验收](#测试与验收)　[开发交接](#开发交接)
+[快速启动](#快速启动)　[项目结构](#项目结构)　[CSV 月度预览](#csv-月度预览)　[生成与下载月报](#生成与下载月报)　[业务示例](#业务示例)　[处理链路](#处理链路)　[指标口径](#指标口径)　[代码与接口](#代码与接口)　[数据库](#数据库)　[测试与验收](#测试与验收)　[开发交接](#开发交接)
 
 ## 快速启动
 
@@ -25,6 +25,61 @@
 
 - [应用健康检查](http://localhost:8080/actuator/health) 正常时返回 `{"status":"UP"}`，包含默认数据源健康检查。订单只读账号另由数据库集成测试验证。
 - [示例接口](http://localhost:8080/api/hello) 返回 `{"message":"hello world"}`。会话接口 `GET /api/sessions` 需要 MySQL；`POST /api/sessions/{id}/messages` 目前明确返回 501，详见下方接口实现状态。
+
+## 项目结构
+
+项目是一个单模块 Maven/Spring Boot 应用。主代码按业务功能分包：每个功能目录放该功能的 Controller、Service 和请求/响应数据对象，需要持久化的功能把 Entity、Mapper 放进该功能的 `persistence` 子包。跨功能共享的数据对象集中在 `domain`，离线图表脚本放在 `src/main/resources`，本地运行的快照和报表文件不提交。
+
+```text
+sales-report-agent/
+├─ pom.xml、mvnw、mvnw.cmd、.mvn/       # Maven 构建与 Wrapper
+├─ start.ps1                             # 本地启动 MySQL / 应用
+├─ compose.yaml、Dockerfile              # 容器构建与编排
+├─ .env.example                          # 本地配置模板（复制为 .env 后使用）
+├─ .github/、.gitee/                     # PR 模板
+├─ docker/mysql/
+│  ├─ init/                              # 建表、演示数据和只读账号脚本
+│  └─ orders.csv                         # 固定虚构订单样本
+├─ docs/                                 # PRD、28 项任务、验收用例与开题资料
+├─ src/
+│  ├─ main/
+│  │  ├─ java/org/example/salesreportagent/
+│  │  │  ├─ SalesReportAgentApplication.java
+│  │  │  ├─ common/                      # 统一错误响应、示例接口、带摘要校验的文件存储
+│  │  │  ├─ domain/                      # 共享 record：快照、报表方案/上下文/单元格、订单
+│  │  │  ├─ session/                     # 任务与消息
+│  │  │  │  └─ persistence/              # SessionEntity/ChatMessageEntity 及 Mapper
+│  │  │  ├─ dataset/                     # CSV 上传、确认与快照
+│  │  │  │  └─ persistence/              # DatasetEntity/DatasetMapper/OrderSnapshotStore
+│  │  │  ├─ metric/                      # 月度指标计算与预览接口
+│  │  │  ├─ report/                      # 报表准备、核验、HTML 渲染、归档和接口
+│  │  │  │  ├─ model/                    # PreparedReport
+│  │  │  │  ├─ persistence/              # ReportEntity、ReportMapper
+│  │  │  │  ├─ render/                   # ReportRenderer、ReportText
+│  │  │  │  └─ validation/               # SpecValidator、SnapshotVerifier、ReportOutputVerifier
+│  │  │  ├─ agent/                       # SchemaTool，以及待接入的规划/工具接口
+│  │  │  └─ config/                      # 配置包说明（预留）
+│  │  └─ resources/
+│  │     ├─ application.yaml             # 数据源、存储路径与 Spring 配置
+│  │     └─ static/echarts.min.js        # 离线 HTML 内嵌的图表库
+│  └─ test/
+│     ├─ java/org/example/salesreportagent/
+│     │  ├─ acceptance/                  # 订单样本验收
+│     │  ├─ report/                      # 月报准备、渲染、核验、发布与接口测试
+│     │  ├─ dataset/、metric/、session/  # 对应功能测试
+│     │  ├─ common/、agent/              # 通用接口与 SchemaTool 测试
+│     │  └─ *Tests.java                  # 应用上下文、数据库约束、用例目录守卫
+│     └─ resources/acceptance/           # 边界 CSV、orders.xlsx、test-cases.csv
+├─ target/                               # Maven 构建产物（不提交）
+└─ data/                                 # 本地快照和报表 HTML（不提交）
+```
+
+结构说明：
+
+- **按功能分包**：每个功能目录同时放该功能的 Controller、Service 和接口数据对象；只有表映射实体、Mapper 与本地文件存储放在 `persistence`。旧的按 `controller/service/entity/mapper` 全局分层已移除。
+- **依赖方向**：`report` 通过公开的 Service 使用 `dataset` 和 `metric`，不直接访问它们的持久化实现；`domain` 只放跨功能共享的 record，不依赖 Spring 或 MyBatis；`agent` 的规划与工具接口不持有数据库访问权限。
+- **测试位置**：测试包与主代码的功能分包对应；`acceptance` 放样本级验收，`src/test/resources/acceptance` 放样本和边界数据。数据库集成测试通过 `REPORT_DB_TEST=true` 开启。
+- **运行产物**：开发配置默认把快照和报表写到 `./data`，容器部署使用数据卷；它们和 `.env` 都不提交到 Git。`target/` 是 Maven 构建输出。
 
 ## CSV 月度预览
 
