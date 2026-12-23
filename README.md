@@ -2,11 +2,11 @@
 
 四人课程项目，选题为《智能体应用实践》作业十二「智能报表生成助手」。运营人员上传一份虚构订单表，在同一个任务中生成、核对和修改销售报表。**模型决定要算什么，Java 负责计算、填入数字和独立核验。** 每个业务数字都要能追溯到订单快照、字段、期间和筛选条件。
 
-> **当前进度**　已实现会话创建与历史查询、CSV 预览与确认、快照保存、月度指标与来源查询。可以通过 HTTP 验数。发送对话消息仍返回 501，HTML 发布、独立核验、真实模型对话和工作台尚待实现。
+> **当前进度**　已实现会话创建与历史查询、CSV 预览与确认、快照保存、月度指标与来源查询，以及表单月报的离线 HTML 生成、独立复算、成品核验和版本发布。发送对话消息仍返回 501，真实模型对话、前端工作台和纯表降级入口尚待实现。
 >
-> **下一步做任务 10**　先按[CSV 月度预览](#csv-月度预览)复现任务 06。让摘要、表格和图表共用同一份指标索引，独立复算通过后再发布 HTML。
+> **下一步**　补充任务 11 的错误注入验收材料，再接入任务 12–15 的对话与工作台。
 
-[快速启动](#快速启动)　[CSV 月度预览](#csv-月度预览)　[业务示例](#业务示例)　[处理链路](#处理链路)　[指标口径](#指标口径)　[代码与接口](#代码与接口)　[数据库](#数据库)　[测试与验收](#测试与验收)　[开发交接](#开发交接)
+[快速启动](#快速启动)　[CSV 月度预览](#csv-月度预览)　[生成与下载月报](#生成与下载月报)　[业务示例](#业务示例)　[处理链路](#处理链路)　[指标口径](#指标口径)　[代码与接口](#代码与接口)　[数据库](#数据库)　[测试与验收](#测试与验收)　[开发交接](#开发交接)
 
 ## 快速启动
 
@@ -51,7 +51,29 @@ $app.cells.'previous.sales'.source
 - **查询指标。** `month` 必填，可同时按 `channel`、`region`、`category` 筛选。响应中的 `cells` 是数字索引，包含 `sales`、`orders`、`avgOrder`、`refundRate`、`mom`、`yoy`、`daily.日期` 和 `category.品类名.share` 等。百分数值 26.90 表示 26.90%。每项的 `source` 记录取数条件，`inputKeys` 指向本响应中的原值。
 - **检查覆盖。** `missingDays` 列出筛选前本月缺少的日期。本月缺日时可以查看已有金额，增长率暂不计算。如果已确认本期与比较期缺日均代表无订单，可加 `coverageConfirmed=true`。该参数仅对单次预览有效，不能凭空补出缺失的整月。不可比值返回 `null`，原因见 `source.rule`。
 
-样本应返回 4,216 行、全渠道金额 1,486,980.00 元及 APP 环比 26.90%。这条路径供数据核对，尚未独立复算和发布，不写入 `report`。
+样本应返回 4,216 行、全渠道金额 1,486,980.00 元及 APP 环比 26.90%。这个接口只用于数据预览，不写版本；要生成并发布离线 HTML 请使用下一节的报表接口。
+
+## 生成与下载月报
+
+确认数据集后，可以先用 `POST /{sessionId}/reports/prepare` 预览准备结果（不写版本、不生成文件），再用 `POST /{sessionId}/reports` 生成并发布离线 HTML。发布前依次经过方案校验、指标计算、重读快照独立复算和成品核验；任何一步失败都不会新增版本。
+
+```powershell
+$body = '{"month":"2026-11","channel":"APP","groupBy":"CATEGORY","chart":"LINE"}'
+$ready = Invoke-RestMethod -Method Post -Uri "$task/reports/prepare" -ContentType 'application/json' -Body $body
+$ready.cells.sales.value
+
+$published = Invoke-RestMethod -Method Post -Uri "$task/reports" -ContentType 'application/json' -Body $body
+$version = $published.version
+Invoke-WebRequest -Uri "$task/reports/$version/artifact" -OutFile "report-$version.html"
+Invoke-RestMethod -Uri "$task/reports" | Format-Table
+Invoke-RestMethod -Uri "$task/reports/$version/cells/previous.sales"
+```
+
+- **请求参数**　`month` 必填（`yyyy-MM`）；`channel`、`region`、`category` 为筛选值；`groupBy` 可选 `CATEGORY`、`CHANNEL`、`REGION`，省略时在有品类列的快照上默认按品类分组；`chart` 可选 `LINE`、`BAR`、`NONE`，默认 `LINE`；`coverageConfirmed` 默认 `false`。未知字段（例如自行传入 `sales`）返回 400，不会进入计算。
+- **同一份数字索引**　响应的 `cells` 以 `ReportCell` 保存数值、单位、`inputKeys` 和 `source`（数据集、字段、起止日期、筛选条件、规则、行数）。`summaryKeys` 列出摘要指标，`trend` 列出逐日 `salesKey`，`groups` 列出分组 `salesKey`/`shareKey`；摘要、指标表、图表数据和来源附录都从这同一份索引取值。
+- **离线文件**　生成的是单文件 HTML：样式、ECharts 脚本和图表数据全部内嵌，不引用 CDN 或本地静态服务器，断网也能打开。`artifact` 默认内联显示，加 `?download=true` 可强制下载。仓储文件被篡改（摘要不符）时读取返回 409。
+- **固定展示口径**　月报固定包含摘要、核心指标、日趋势、所选维度的分组和来源附录；摘要重点写成交额最高的组。分组占比的分母为相同筛选下的全部有效成交额；环比、同比按差额正负写“增长/下降/持平”，不可比时写“不可比”并显示“—”。本期缺日且未确认时为 422；确认缺日属于无订单后继续计算。
+- **版本与审计**　每成功发布一次追加一个版本。`GET /{sessionId}/reports` 返回版本列表，`GET /{sessionId}/reports/{version}` 返回该版本的 `PreparedReport`，`GET /{sessionId}/reports/{version}/cells/{key}` 返回单个 `ReportCell` 的来源。旧版本保持不变；失败的重试不会覆盖上一版。
 
 ## 业务示例
 
@@ -66,45 +88,42 @@ $app.cells.'previous.sales'.source
 | “这个环比怎么算的？” | 本地来源卡展示两期原值、筛选和算式。 | 仍为 v3 |
 | “成交额直接写成 300 万” | 拒绝手改金额，提示核对数据或更换筛选。 | 仍为 v3 |
 
+当前后端已能通过 `POST /reports` 生成与上表 v1–v3 对应的表单月报；自然语言对话、工作台和三栏预览尚未接入。
+
 **最值得抽查的是 v2 的环比。** 本期 822,827.00 元，上月 648,412.00 元，增长率为 `(822827 − 648412) ÷ 648412 ≈ 26.90%`。如果分母仍取全渠道上月值，即使两个数在原表里都能找到，也必须判错。
 
 ## 处理链路
 
-先读 [ReportService.java](src/main/java/org/example/salesreportagent/service/ReportService.java) 的 `fromForm`、`fromChat` 和 `generate`，再读 [ReportServiceTests.java](src/test/java/org/example/salesreportagent/service/ReportServiceTests.java)。下图中，调用顺序与分支已写入编排类，CSV 导入、快照持久化和月度计算已能独立调用。规划、渲染、独立核验与报表发布尚未接通。
+当前已接通的是**表单驱动的月报链路**。从 [ReportController.java](src/main/java/org/example/salesreportagent/report/ReportController.java) 的 `POST /reports` 进入 [ReportService.java](src/main/java/org/example/salesreportagent/report/ReportService.java)，再依次经过 [ReportPreparationService.java](src/main/java/org/example/salesreportagent/report/ReportPreparationService.java)、[MetricService.java](src/main/java/org/example/salesreportagent/metric/MetricService.java)、[SnapshotVerifier.java](src/main/java/org/example/salesreportagent/report/validation/SnapshotVerifier.java)、[ReportRenderer.java](src/main/java/org/example/salesreportagent/report/render/ReportRenderer.java)、[ReportOutputVerifier.java](src/main/java/org/example/salesreportagent/report/validation/ReportOutputVerifier.java) 和 [ReportArchiveService.java](src/main/java/org/example/salesreportagent/report/ReportArchiveService.java)。对应核心测试是 [ReportPreparationTests.java](src/test/java/org/example/salesreportagent/report/ReportPreparationTests.java)、[ReportRendererTests.java](src/test/java/org/example/salesreportagent/report/ReportRendererTests.java)、[ReportServiceTests.java](src/test/java/org/example/salesreportagent/report/ReportServiceTests.java) 和需要 MySQL 的 [ReportControllerTests.java](src/test/java/org/example/salesreportagent/report/ReportControllerTests.java)。
 
 ```mermaid
 flowchart TD
-    A["导入订单并确认映射"] --> B["冻结快照，加载本任务的方案与引用"]
-    B --> C["表单提交"]
-    B --> D["脱敏指令交给 ReportPlanner"]
-    D --> E{"规划结果"}
-    E -->|澄清或拒绝| F["返回问题或原因，不生成版本"]
-    E -->|Ready| G["ReportSpec"]
-    C -->|模型可用| G
-    C -->|模型不可用| H
-    E -->|模型不可用| H{"本轮条件已确认？"}
-    H -->|否| F
-    H -->|是，仅纯表| G
-    G --> I["SpecValidator 校验方案"]
-    I -->|合法| J["MetricService 计算并登记 ReportCell"]
-    J -->|有数据| K["ReportRenderer 生成 HTML 或降级纯表"]
-    K --> L["ReportVerifier 核对成品，再独立复算"]
-    L -->|核验通过| M{"交付方式"}
-    M -->|正常报表| N["追加版本，开放预览与下载"]
-    M -->|降级纯表| O["只返回数据表，不新增正常版本"]
-    I -->|非法方案| P["拦截，不覆盖旧版"]
-    J -->|无数据| P
-    L -->|核验失败| P
+    A["导入订单并确认映射"] --> B["冻结快照，加载本任务的数据"]
+    B --> C["POST reports：月份、筛选、分组、图表"]
+    C --> D["ReportPreparationService 组装 ReportSpec 与本地引用"]
+    D --> E["SpecValidator 校验方案、引用和字段"]
+    E -->|非法| X["422：不计算、不生成文件、不写版本"]
+    E -->|合法| F["MetricService 计算并登记 ReportCell"]
+    F -->|无记录或本期缺日未确认| X
+    F --> G["SnapshotVerifier 重读快照，独立筛选与聚合"]
+    G -->|不一致| X
+    G --> H["ReportRenderer 生成内嵌 CSS/JS/ECharts 的单文件 HTML"]
+    H --> I["ReportOutputVerifier 检查 data-cell 的值、单位、期间、图表数据和额外数字"]
+    I -->|不一致| X
+    I --> J["ReportArchiveService 保存 HTML 并写入 report 表"]
+    J --> K["GET artifact 预览或下载；旧版本不变"]
 ```
+
+`ReportPreparationService.prepare(context, spec)` 还保留了从 `ReportContext`/`ReportSpec` 进入的入口，供后续对话编排复用；当前 HTTP 表单只走 `monthly(...)`。`ReportRenderer.renderTable(...)` 已提供纯表 HTML，尚未接到“模型不可用”的降级分支；对话、规划工具和真实模型调用仍待实现。
 
 ### 模型能看到什么
 
 - **本地处理**　[ReportContext](src/main/java/org/example/salesreportagent/domain/ReportContext.java) 持有快照、编辑基准和引用映射。例如 `P` 代表用户选定的月份，`C` 代表 APP 渠道。真实取值、文件路径、订单明细、统计值、报告正文和完整聊天历史都留在本地。
-- **模型输入**　[ReportPlanner.Input](src/main/java/org/example/salesreportagent/agent/ReportPlanner.java) 只接收去掉具体取值的指令、上版方案和允许引用。调用方需在进入 `fromChat` 前生成 `sanitizedIntent`，目前尚未实现脱敏。
+- **模型输入**　[ReportPlanner.Input](src/main/java/org/example/salesreportagent/agent/ReportPlanner.java) 只接收去掉具体取值的指令、上版方案和允许引用。未来接入对话编排时，由服务端先生成脱敏指令；目前尚未实现脱敏。
 - **工具权限**　[ReportTools](src/main/java/org/example/salesreportagent/agent/ReportTools.java) 约定 `inspectSchema` 查标准字段、`lookupMetric` 查口径、`submitPlan` 提交方案并返回状态。工具由服务端绑定当前任务。真实 Spring AI 调用和每轮最多 5 次工具、最多 1 次纠正的限制仍待实现。
 - **模型输出**　[ReportSpec](src/main/java/org/example/salesreportagent/domain/ReportSpec.java) 只描述受支持的模板、指标、维度、章节和图形。禁止模型给出业绩值、SQL、自由公式或脚本。接入时还要拒绝未知属性、越权引用和用户未确认的变更。
 
-下面用 Java 枚举名表示 v2 的候选方案。这是结构示例，不能直接向当前服务发送。
+下面用 Java 枚举名表示 v2 的候选方案。这是 `ReportSpec` 的结构示例，不是本工程的表单请求体；表单月报请求见[生成与下载月报](#生成与下载月报)。
 
 ```json
 {
@@ -121,13 +140,14 @@ flowchart TD
 
 ### 如何阻止错误报告发布
 
-| 检查点 | 必须检查的内容 | 失败行为 |
+| 检查点 | 必须检查的内容 | 当前失败行为 |
 | --- | --- | --- |
-| `SpecValidator.isValid` | 指标与字段白名单、引用归属、排名上限、相对上版的变更 | `INVALID_PLAN`，不进入计算 |
-| `ReportVerifier.matchesOutput` | 按位置对照正文、表格和图表，查漏项、错绑、未登记数字及单位 | `INVALID_OUTPUT`，不发布 |
-| `ReportVerifier.matchesSnapshot` | 重新读取快照，用独立的筛选和聚合逻辑复算，不复用生产计算结果 | `SOURCE_MISMATCH`，不发布 |
+| `SpecValidator.isValid` | 当前只允许月报、完整自然月、已知字段与筛选引用、已实现的章节和图表；禁止 `SALES_DELTA`、`RANKING`、`CHANGES` 以及非空的 `topN`。 | 422，不进入计算。 |
+| `SnapshotVerifier.matchesSnapshot` | 重读快照，用独立的筛选、分组和求和逻辑复算，逐项对照每个 `ReportCell` 的数值、单位、来源字段、起止日期、条件、行数和 `inputKeys`。 | 422，不进入 HTML 发布。 |
+| `ReportOutputVerifier.verify` | 检查页面中每个 `data-cell` 的显示值、单位标记、期间标记，要求登记指标全部出现，再扫描标题、正文、表格里的数字，拒绝未登记数字；同时核对内嵌图表数据与登记值。 | 422，返回差异摘要，不写版本。 |
+| `ReportArchiveService.publish` | 只在上述检查全部通过后被调用；写入 `verify_status = 1`，保存 HTML 并递增版本；读取时校验文件摘要。 | 不新增版本或返回 409。 |
 
-`MetricService` 返回空结果时，编排层返回 `NO_DATA`。模型不可用时，只有**本轮已确认**的条件可以用于降级，条件不足返回 `NeedsInput("form")`。降级表也要核验，不含叙述或图表。核验器异常应停止交付，后续 HTTP 实现需明确返回失败，不能把它当成模型超时。
+`MetricService` 返回空结果、本期缺日未确认、独立复算不一致或成品核验失败时，当前 HTTP 层都返回 422 且不新增版本。模型不可用时的纯表降级、`NeedsInput` 和对话入口尚未实现；`ReportRenderer.renderTable` 将来也必须通过同一成品核验。核验器异常应停止交付，HTTP 层应显式失败，不能把它当成模型超时。
 
 ## 指标口径
 
@@ -149,39 +169,44 @@ flowchart TD
 | 占比与排名 | 分母为相同筛选下的全部有效成交额，含未上榜组。按金额降序，同额按名称码点升序。默认前 3 名，可选 1 至 10 名。 |
 | 显著波动 | 环比绝对值达到 20% 即标记，按未舍入值判断。仅描述观测到的变化，不推断原因。 |
 
+上表同时约定了后续任务的口径。当前已实现的是月度有效成交额、订单数、均单、退款率、环比、同比、日趋势和品类占比；周报、Top N 排名和显著波动尚未实现，当前月报展示全部组别，`topN` 必须为空。
+
 Java 使用 `BigDecimal`，MySQL 金额用 `DECIMAL(18,2)`。在展示时按 `HALF_UP` 将金额和百分数保留两位。筛选前先检查日期覆盖。缺日且未确认完整时暂停发布。缺基期或分母为零时显示“—”，不写增长结论。本期筛选无记录时提示改选，有记录但全部取消或全退时，成交额和成交单数为零。
 
 ## 代码与接口
 
 源码位于 [org.example.salesreportagent](src/main/java/org/example/salesreportagent)。使用 Java 21、Spring Boot 4.1.3、Spring AI 2.0.2、MyBatis-Plus 3.5.16、Lombok、MySQL 8.0。依赖版本见 [pom.xml](pom.xml)，运行设置见 [application.yaml](src/main/resources/application.yaml)。
 
-> **代码风格约定**　课程项目优先简单可读：控制器、服务、持久化各自成层；单表增删改查用 MyBatis-Plus 的 `entity` + `mapper`（`BaseMapper`），SQL 不写进 Service；实体用 Lombok `@Data`，不再手写 getter/setter；控制器和服务直接写具体类，不做接口 + 实现分离；接口返回的数据对象用 `record`；`ReportService` 尚未实现的协作者暂时保留接口。IDEA 需启用 Lombok 插件（新版已内置）。
+> **代码风格约定**　课程项目优先简单可读：按功能分包（`session`、`dataset`、`metric`、`report`），单表实体和 Mapper 放在各自的 `persistence` 子包；单表增删改查用 MyBatis-Plus 的 `entity` + `mapper`（`BaseMapper`），SQL 不写进 Service；实体用 Lombok `@Data`，不再手写 getter/setter；控制器和服务直接写具体类，不做接口 + 实现分离；接口返回的数据对象用 `record`；只有尚未接入的智能体规划/工具保留接口约定。IDEA 需启用 Lombok 插件（新版已内置）。
 
 | 位置 | 已有内容 | 接下来要做的事 |
 | --- | --- | --- |
-| `controller` | [SessionController](src/main/java/org/example/salesreportagent/controller/SessionController.java) 管理会话，[DatasetController](src/main/java/org/example/salesreportagent/controller/DatasetController.java) 负责上传、确认和月度预览。 | 补齐对话发送、报表生成与下载。 |
-| `common` | `ApiError` 与 `GlobalExceptionHandler` 统一返回状态码和用户可读的消息。 | 按需补充校验类异常。 |
-| `domain` | [DatasetSnapshot](src/main/java/org/example/salesreportagent/domain/DatasetSnapshot.java)、[ReportSession](src/main/java/org/example/salesreportagent/domain/ReportSession.java)、`ReportSpec`、`ReportContext`、[ReportCell](src/main/java/org/example/salesreportagent/domain/ReportCell.java) 已定义。 | 保持模型方案、本地实值和计算结果的边界。用 `inputKeys` 关联比例的原值。 |
-| `service` | `SessionService` 负责会话。[DatasetService](src/main/java/org/example/salesreportagent/service/DatasetService.java) 调用 [CsvOrderParser](src/main/java/org/example/salesreportagent/service/CsvOrderParser.java) 校验文件。[MetricService](src/main/java/org/example/salesreportagent/service/MetricService.java) 按快照生成指标索引。 | 实现 [SpecValidator](src/main/java/org/example/salesreportagent/service/SpecValidator.java)、[ReportRenderer](src/main/java/org/example/salesreportagent/service/ReportRenderer.java)、[ReportVerifier](src/main/java/org/example/salesreportagent/service/ReportVerifier.java)，再组装 `ReportService`。 |
-| `agent`、`config` | [SchemaTool](src/main/java/org/example/salesreportagent/agent/SchemaTool.java) 可通过 Spring AI 本地回调查询标准字段。 | 接入真实模型，限制工具权限和预算，验证外发请求。 |
-| `entity` | `SessionEntity`、`ChatMessageEntity`、[DatasetEntity](src/main/java/org/example/salesreportagent/entity/DatasetEntity.java) 分别对应任务、消息和快照。 | 后续增加 `report` 实体。 |
-| `mapper` | `SessionMapper`、`ChatMessageMapper`、[DatasetMapper](src/main/java/org/example/salesreportagent/mapper/DatasetMapper.java) 使用 MyBatis-Plus 的 `BaseMapper`。 | 复杂 SQL 放在 Mapper XML，业务层不拼接 SQL。 |
-| `repository` | [OrderSnapshotStore](src/main/java/org/example/salesreportagent/repository/OrderSnapshotStore.java) 将标准订单及逻辑记录号写入 JSON 快照，读取时核对任务目录和文件摘要。 | `ReportRepository` 待实现版本存取和发布事务。 |
+| `common` | [ApiError](src/main/java/org/example/salesreportagent/common/ApiError.java)、[GlobalExceptionHandler](src/main/java/org/example/salesreportagent/common/GlobalExceptionHandler.java)、[HelloController](src/main/java/org/example/salesreportagent/common/HelloController.java) 和 [LocalFileStore](src/main/java/org/example/salesreportagent/common/LocalFileStore.java)；统一错误响应、演示接口和带摘要校验的文件存取。 | 按需补充校验类异常。 |
+| `session`、`session/persistence` | [ReportSession](src/main/java/org/example/salesreportagent/session/ReportSession.java)、[SessionController](src/main/java/org/example/salesreportagent/session/SessionController.java)、[SessionService](src/main/java/org/example/salesreportagent/session/SessionService.java)；`SessionEntity`、`ChatMessageEntity` 及对应 Mapper。 | 接入对话发送、消息编排和请求去重（任务 12–15）。 |
+| `dataset`、`dataset/persistence` | [DatasetController](src/main/java/org/example/salesreportagent/dataset/DatasetController.java)（`GET /datasets/current`、上传、确认）、[DatasetService](src/main/java/org/example/salesreportagent/dataset/DatasetService.java)、[CsvOrderParser](src/main/java/org/example/salesreportagent/dataset/CsvOrderParser.java)；`DatasetEntity`、`DatasetMapper`、[OrderSnapshotStore](src/main/java/org/example/salesreportagent/dataset/persistence/OrderSnapshotStore.java)。 | Excel 和只读视图接入时扩展示例来源；复杂查询才进 Mapper，不在 Service 拼 SQL。 |
+| `metric` | [MetricController](src/main/java/org/example/salesreportagent/metric/MetricController.java)、[MetricService](src/main/java/org/example/salesreportagent/metric/MetricService.java)、[MonthlyCells](src/main/java/org/example/salesreportagent/metric/MonthlyCells.java)。 | 周报、经营分析和异常识别在任务 16–20 扩展。 |
+| `report` | [ReportController](src/main/java/org/example/salesreportagent/report/ReportController.java)（prepare/publish、版本、单元格和 HTML）、[ReportService](src/main/java/org/example/salesreportagent/report/ReportService.java)、[ReportPreparationService](src/main/java/org/example/salesreportagent/report/ReportPreparationService.java)、[ReportArchiveService](src/main/java/org/example/salesreportagent/report/ReportArchiveService.java)、[MonthlyRequest](src/main/java/org/example/salesreportagent/report/MonthlyRequest.java)、[PreparedReport](src/main/java/org/example/salesreportagent/report/model/PreparedReport.java)；`persistence` 下的 `ReportEntity`/`ReportMapper`，`render` 下的 `ReportRenderer`/`ReportText`，`validation` 下的 `SpecValidator`/`SnapshotVerifier`/`ReportOutputVerifier`。 | 接前端与对话编排；补纯表降级入口和更多模板。 |
+| `domain` | [DatasetSnapshot](src/main/java/org/example/salesreportagent/domain/DatasetSnapshot.java)、[ReportSpec](src/main/java/org/example/salesreportagent/domain/ReportSpec.java)、[ReportContext](src/main/java/org/example/salesreportagent/domain/ReportContext.java)、[ReportCell](src/main/java/org/example/salesreportagent/domain/ReportCell.java)、[SalesOrder](src/main/java/org/example/salesreportagent/domain/SalesOrder.java)。 | 保持模型方案、本地实值和计算结果的边界；用 `inputKeys` 关联比例的原值。 |
+| `agent`、`config` | [SchemaTool](src/main/java/org/example/salesreportagent/agent/SchemaTool.java) 可通过 Spring AI 本地回调查询标准字段；`ReportPlanner`、`ReportTools` 已保留接口约定。 | 接入真实模型，限制工具权限和预算，验证外发请求。 |
 
 ### HTTP 接口状态
 
-除第一行外，以下均为 `/api/sessions` 下的相对路径。缺少参数或文件类型错误返回 400，找不到任务、上传记录或快照记录返回 404，已有快照冲突或快照损坏返回 409，超限返回 413，字段、记录或筛选不合法返回 422。
+除第一行外，以下均为 `/api/sessions` 下的相对路径。缺少参数、文件类型错误或未知 JSON 字段返回 400；找不到任务、上传记录、快照或报表版本返回 404；已有快照冲突或文件摘要不符返回 409；超限返回 413；字段、记录、筛选、缺日或报表核验不通过返回 422。
 
 | 方法和路径 | 意图 |
 | --- | --- |
 | `POST /api/sessions`、`GET /api/sessions` | 创建任务、列出任务 |
 | `GET /{sessionId}/messages`、`POST /{sessionId}/messages` | GET 可读历史。POST 暂时返回 501。 |
+| `GET /{sessionId}/datasets/current` | 恢复已确认数据集的月份和维度取值，供表单回填。 |
 | `POST /{sessionId}/datasets` | 上传 CSV，返回映射候选和问题 |
 | `POST /{sessionId}/datasets/{uploadId}/confirm` | 确认映射并冻结快照 |
 | `GET /{sessionId}/metrics/monthly` | 读取已确认快照，返回月度指标、日趋势、品类占比和来源。 |
-| `POST /{sessionId}/reports` | 待实现。从已确认表单生成报告 |
-| `GET /{sessionId}/reports/{version}/cells/{key}` | 待实现。核对某一版本的指定数字 |
-| `GET /{sessionId}/reports/{version}/artifact` | 待实现。获取该版本已核验的 HTML |
+| `POST /{sessionId}/reports/prepare` | 计算并独立复算月报数据，不发布、不写文件。 |
+| `POST /{sessionId}/reports` | 生成离线 HTML，核验通过后发布为新版本；返回 `{"version": n}`。 |
+| `GET /{sessionId}/reports` | 已核验版本列表。 |
+| `GET /{sessionId}/reports/{version}` | 读取某版本的已核验数据（`PreparedReport`）。 |
+| `GET /{sessionId}/reports/{version}/cells/{key}` | 核对某一版本的指定数字及其来源。 |
+| `GET /{sessionId}/reports/{version}/artifact` | 获取该版本已核验的 HTML；`?download=true` 作为附件下载。 |
 
 ## 数据库
 
@@ -213,11 +238,11 @@ Java 使用 `BigDecimal`，MySQL 金额用 `DECIMAL(18,2)`。在展示时按 `HA
 
 | 运行方式 | 覆盖范围 |
 | --- | --- |
-| `.\mvnw.cmd "-Dtest=ReportServiceTests" test` | 5 项编排测试。使用 Mockito 替身检查调用顺序、澄清、拒绝、核验失败和纯表降级，无需真实模型。 |
-| `.\mvnw.cmd "-Dtest=SessionControllerTests" test` | 5 项会话路由测试：创建、列表、消息历史、404 原因、对话发送 501、非法 JSON 400。不连数据库。 |
-| `.\mvnw.cmd "-Dtest=CsvOrderParserTests,MonthlyMetricServiceTests,SchemaToolTests" test` | CSV 格式与边界、全渠道和 APP 指标、跨期比较、零分母、Spring AI 本地只读工具回调。 |
-| `.\mvnw.cmd verify` | 默认运行无需数据库的测试并打包。 |
-| 开启 `REPORT_DB_TEST=true` 后执行 `verify` | 另跑 11 项集成测试。[ReportDatabaseTests](src/test/java/org/example/salesreportagent/ReportDatabaseTests.java) 验证数据库约束和授权，[SessionServiceTests](src/test/java/org/example/salesreportagent/service/SessionServiceTests.java) 验证会话读写，[DatasetControllerTests](src/test/java/org/example/salesreportagent/controller/DatasetControllerTests.java) 通过 MockMvc 和 MySQL 验证导入、快照隔离、篡改拦截与查询。测试写入会回滚。 |
+| `.\mvnw.cmd "-Dtest=ReportRendererTests,ReportServiceTests" test` | 4 项离线 HTML 渲染与成品核验测试（自包含页面、受控措辞、改一分钱、期间错绑、额外数字、漏项、图表篡改、纯表渲染）和 2 项发布编排测试（核验失败不落库）。 |
+| `.\mvnw.cmd "-Dtest=ReportPreparationTests,MonthlyMetricServiceTests" test` | 3 项月报准备/独立复算和 5 项月度指标测试：筛选引用、缺日确认、零分母与错误注入。 |
+| `.\mvnw.cmd "-Dtest=OrderSampleAcceptanceTests,AcceptanceCaseCatalogTests" test` | 21 项订单样本验收和 5 项 32 条用例目录守卫。 |
+| `.\mvnw.cmd test` | 默认跳过需要 MySQL 的测试，53 项通过；`verify` 还会打包。 |
+| 开启 `REPORT_DB_TEST=true` 后执行 `verify` | 66 项全部运行，其中 13 项数据库集成测试：[ReportControllerTests](src/test/java/org/example/salesreportagent/report/ReportControllerTests.java)（发布、版本、会话隔离、文件篡改）、[DatasetControllerTests](src/test/java/org/example/salesreportagent/dataset/DatasetControllerTests.java)（导入与指标）、[ReportDatabaseTests](src/test/java/org/example/salesreportagent/ReportDatabaseTests.java)（约束与授权）、[SessionServiceTests](src/test/java/org/example/salesreportagent/session/SessionServiceTests.java)（会话读写）。测试写入会回滚。 |
 
 在项目默认演示库上跑完整测试时，先启动 MySQL。以下命令在结束后恢复当前 PowerShell 进程原有的测试开关。
 
@@ -232,7 +257,7 @@ try {
 }
 ```
 
-当前共 34 项工程测试，其中 11 项需要真实 MySQL。课程还需独立评测实际生成的文件、真实工具调用和耗时。按项目计划准备 32 条用例，其中 24 条开发期可见、8 条留验。记录版本、输入、预期、实际、失败原因和复测结果。
+当前共 66 项工程测试，其中 13 项需要真实 MySQL，其余 53 项无需数据库。课程还需独立评测实际生成的文件、真实工具调用和耗时。按项目计划准备 32 条用例，其中 24 条开发期可见、8 条留验。记录版本、输入、预期、实际、失败原因和复测结果。
 
 **任务 03 工具连通记录。** [SchemaToolTests](src/test/java/org/example/salesreportagent/agent/SchemaToolTests.java) 使用虚构的金额字段调用 `inspectSchema`，核对返回的字段名、类型与角色，并检查响应未包含快照路径、任务 ID 或数据集 ID。本次未配置模型服务，真实模型选择工具、发起调用和接收反馈的过程需在任务 14、15 补验。
 
@@ -276,7 +301,7 @@ ORDER BY period_key;
 
 ### 下一次从哪里开始
 
-**任务 06 已提供真实数据入口。** 先核对 `cells.sales`、`cells.mom.inputKeys` 和对应的两期来源。任务 10 接入受控 HTML 模板、核验和发布，任务 11 需分别验证改一分钱、同值错期与插入未登记数字都会被拦截。不能把月度预览直接当作核验通过的报表。
+**任务 10 的后端已完成并实测。** 表单月报的离线 HTML、独立复算、成品核验、版本发布和旧版保留都已接通；`ReportRendererTests` 覆盖了改一分钱、期间错绑和插入未登记数字。任务 11 还需制作面向验收的独立错误注入材料；任务 12–15 接入会话发送、真实工具调用和三栏工作台。不能把月度预览直接当作核验通过的报表。
 
 | 里程碑 | 任务号 | 可交付的成果 |
 | --- | --- | --- |
@@ -290,7 +315,7 @@ ORDER BY period_key;
 ### 给新成员和接手模型的阅读顺序
 
 1. **先定位任务。** 读本文的现状与业务示例，确定本轮只改哪个环节、用什么结果验收。保持四人课程项目的规模，使用 Java 单体和一个 MySQL 实例，优先做好必验项。可配置模板、定时生成、Markdown、Word 和 PDF 导出按 P1 单列进度。
-2. **沿着代码核实。** 从 `ReportService` 和对应测试进入，查看当前接口是否已有实现，再查建表 SQL。已有方案保留四张业务表。旧资料中的 `report_version`、`report_cell` 和 `runMetric` 返回聚合值给模型的做法不适用于当前工程。
+2. **沿着代码核实。** 从 [ReportController](src/main/java/org/example/salesreportagent/report/ReportController.java) 的 `/reports` 入口进入，沿 `ReportService`、`ReportPreparationService`、`MetricService`、`SnapshotVerifier`、`ReportRenderer`、`ReportOutputVerifier`、`ReportArchiveService` 阅读，再查建表 SQL。已有方案保留四张业务表。旧资料中的 `report_version`、`report_cell` 和 `runMetric` 返回聚合值给模型的做法不适用于当前工程。
 3. **用证据更新进度。** 对新增行为补测试，记录实际执行的命令、结果和未验证部分。如果实现、接口或运行方式变化，同步修订本页。向其他模型提供本 README、相关接口与测试即可，不要附带 `.env` 或真实业务数据。
 
 项目资料位于 [docs](docs/) 目录。课程作业原文由课程组另行提供。

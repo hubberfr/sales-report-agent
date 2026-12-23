@@ -12,11 +12,18 @@ public record ReportContext(
         Integer baseVersion,
         ReportSpec previousSpec,
         Map<String, Period> periods,
-        Map<String, FilterValue> filterValues
+        Map<String, FilterValue> filterValues,
+        boolean coverageConfirmed
 ) {
     public ReportContext {
         periods = Map.copyOf(periods);
         filterValues = Map.copyOf(filterValues);
+    }
+
+    /** 旧的五参数构造方式默认未确认日期覆盖。 */
+    public ReportContext(DatasetSnapshot snapshot, Integer baseVersion, ReportSpec previousSpec,
+                         Map<String, Period> periods, Map<String, FilterValue> filterValues) {
+        this(snapshot, baseVersion, previousSpec, periods, filterValues, false);
     }
 
     public record Period(LocalDate start, LocalDate end) {}
